@@ -24,7 +24,7 @@ const DEVELOP_MS = 450
 const SWATCH =
   'linear-gradient(135deg, #e8b78a 0%, #b96f4a 38%, #3c5a6b 72%, #f3dfbf 100%)'
 
-export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
+export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdatePrefs }) {
   const {
     videoRef,
     mirror,
@@ -38,9 +38,7 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
     toggleTorch,
   } = useCamera()
 
-  const [layoutId, setLayoutId] = useState('single')
-  const [filterId, setFilterId] = useState('original')
-  const [stamp, setStamp] = useState(true)
+  const { layoutId, filterId, stamp } = prefs
   const [busy, setBusy] = useState(false)
   const [countdown, setCountdown] = useState(null)
   const [shotIndex, setShotIndex] = useState(0)
@@ -131,8 +129,9 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
           <button
             type="button"
             onClick={onOpenSettings}
+            disabled={busy}
             aria-label="Open settings"
-            className="grid h-11 w-11 place-items-center rounded-full text-ink transition active:scale-95"
+            className="grid h-11 w-11 place-items-center rounded-full text-ink transition active:scale-95 disabled:opacity-40"
           >
             <SettingsIcon className="h-[22px] w-[22px]" />
           </button>
@@ -254,12 +253,12 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
           </div>
         </section>
 
-        <section className="flex flex-col gap-3 wide:gap-4">
+        <section className="flex flex-col gap-3 select-none wide:gap-4">
           <div>
             <h2 className="mb-1.5 text-[10.5px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
               Layout
             </h2>
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 wide:mx-0 wide:px-0 wide-lg:flex-wrap wide-lg:overflow-visible">
+            <div className="grid grid-cols-5 gap-1">
               {LAYOUTS.map((item) => {
                 const active = item.id === layoutId
                 return (
@@ -268,13 +267,23 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
                     type="button"
                     disabled={busy}
                     aria-pressed={active}
-                    onClick={() => setLayoutId(item.id)}
-                    className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition active:scale-[0.97] disabled:opacity-50 ${
-                      active ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink'
-                    }`}
+                    onClick={() => onUpdatePrefs({ layoutId: item.id })}
+                    className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-1 transition active:scale-95 disabled:opacity-50"
                   >
-                    <LayoutGlyph id={item.id} />
-                    {item.label}
+                    <span
+                      className={`grid h-11 w-full max-w-[72px] place-items-center rounded-xl border transition ${
+                        active ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink'
+                      }`}
+                    >
+                      <LayoutGlyph id={item.id} className="h-5 w-5" />
+                    </span>
+                    <span
+                      className={`max-w-full text-center text-[11.5px] leading-none ${
+                        active ? 'font-bold text-ink' : 'font-medium text-ink-soft'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
                   </button>
                 )
               })}
@@ -285,7 +294,7 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
             <h2 className="mb-0.5 text-[10.5px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
               Filter
             </h2>
-            <div className="no-scrollbar -mx-4 flex gap-0.5 overflow-x-auto px-4 wide:mx-0 wide:px-0 wide-lg:flex-wrap wide-lg:gap-x-1 wide-lg:overflow-visible">
+            <div className="grid grid-cols-6 gap-0.5">
               {FILTERS.map((item) => {
                 const active = item.id === filterId
                 return (
@@ -294,8 +303,8 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
                     type="button"
                     disabled={busy}
                     aria-pressed={active}
-                    onClick={() => setFilterId(item.id)}
-                    className="flex min-w-[62px] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-1.5 py-1.5 transition active:scale-95 disabled:opacity-50"
+                    onClick={() => onUpdatePrefs({ filterId: item.id })}
+                    className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-1 transition active:scale-95 disabled:opacity-50"
                   >
                     <span
                       className={`h-11 w-11 rounded-full transition ${
@@ -306,7 +315,7 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
                       style={{ background: SWATCH, filter: item.css }}
                     />
                     <span
-                      className={`text-[11.5px] leading-none ${
+                      className={`max-w-full text-center text-[11.5px] leading-[1.15] ${
                         active ? 'font-bold text-ink' : 'font-medium text-ink-soft'
                       }`}
                     >
@@ -335,7 +344,7 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
             </button>
             <ToolButton
               label="Date"
-              onClick={() => setStamp((value) => !value)}
+              onClick={() => onUpdatePrefs({ stamp: !stamp })}
               disabled={busy}
               pressed={stamp}
               icon={<DateIcon />}

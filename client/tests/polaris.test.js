@@ -66,18 +66,44 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
   assert.deepEqual(sanitizePrefs(null), DEFAULT_PREFS)
   assert.deepEqual(sanitizePrefs('nope'), DEFAULT_PREFS)
   assert.deepEqual(sanitizePrefs([]), DEFAULT_PREFS)
-  assert.deepEqual(sanitizePrefs({ sound: false, extra: 1 }), { sound: false, haptics: true })
-  assert.deepEqual(sanitizePrefs({ sound: 'no', haptics: 0 }), DEFAULT_PREFS)
+  assert.deepEqual(sanitizePrefs({ sound: false, extra: 1 }), { ...DEFAULT_PREFS, sound: false })
+  assert.deepEqual(
+    sanitizePrefs({ sound: 'no', haptics: 0, layoutId: 7, filterId: {}, stamp: 'yes' }),
+    DEFAULT_PREFS,
+  )
+  assert.deepEqual(sanitizePrefs({ layoutId: 'nope', filterId: 'nope' }), DEFAULT_PREFS)
+  assert.deepEqual(sanitizePrefs({ layoutId: 'strip3', filterId: 'vintage', stamp: false }), {
+    ...DEFAULT_PREFS,
+    layoutId: 'strip3',
+    filterId: 'vintage',
+    stamp: false,
+  })
 
   const store = new Map()
   const storage = {
     getItem: (key) => store.get(key) ?? null,
     setItem: (key, value) => store.set(key, value),
   }
-  savePrefs({ sound: false, haptics: false, junk: true }, storage)
-  assert.deepEqual(loadPrefs(storage), { sound: false, haptics: false })
+  savePrefs(
+    { sound: false, haptics: false, layoutId: 'grid4', filterId: 'bw', stamp: false, junk: true },
+    storage,
+  )
+  assert.deepEqual(loadPrefs(storage), {
+    sound: false,
+    haptics: false,
+    layoutId: 'grid4',
+    filterId: 'bw',
+    stamp: false,
+  })
   assert.equal(JSON.parse(store.values().next().value).junk, undefined, 'unknown keys not stored')
   assert.deepEqual(loadPrefs({ getItem: () => '{broken' }), DEFAULT_PREFS)
+
+  // Prefs saved before layout/filter/stamp were remembered still load with defaults for the new keys.
+  const old = new Map([['polaris:prefs:v1', '{"sound":false,"haptics":true}']])
+  assert.deepEqual(loadPrefs({ getItem: (key) => old.get(key) ?? null }), {
+    ...DEFAULT_PREFS,
+    sound: false,
+  })
 
   const blocked = {
     getItem() {

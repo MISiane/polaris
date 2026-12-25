@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import CameraScreen from './components/CameraScreen.jsx'
 import ResultScreen from './components/ResultScreen.jsx'
 import SettingsSheet from './components/SettingsSheet.jsx'
+import { useBackGuard } from './hooks/useBackGuard.js'
 import { useInstallPrompt } from './hooks/useInstallPrompt.js'
 import { usePrefs } from './hooks/usePrefs.js'
 
@@ -37,12 +38,23 @@ export default function App() {
   const openSettings = useCallback(() => setSettingsOpen(true), [])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
+  // Android back closes the settings sheet or discards the result before leaving the app.
+  useBackGuard(settingsOpen || Boolean(result), () => {
+    if (settingsOpen) closeSettings()
+    else handleFinish()
+  })
+
   return (
     <div className="relative h-dvh overflow-hidden">
       {result ? (
         <ResultScreen key={result.url} result={result} onFinish={handleFinish} />
       ) : (
-        <CameraScreen onCapture={setResult} onOpenSettings={openSettings} prefs={prefs} />
+        <CameraScreen
+          onCapture={setResult}
+          onOpenSettings={openSettings}
+          prefs={prefs}
+          onUpdatePrefs={updatePrefs}
+        />
       )}
 
       <SettingsSheet
@@ -58,7 +70,7 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="animate-toast-in rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-paper shadow-lg"
+            className="animate-toast-in max-w-[min(100%,24rem)] rounded-2xl bg-ink px-4 py-2.5 text-center text-[13px] leading-snug font-medium text-paper shadow-lg"
           >
             {toast}
           </div>

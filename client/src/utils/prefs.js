@@ -1,6 +1,15 @@
+import { LAYOUTS } from './layouts.js'
+import { FILTERS } from './presets.js'
+
 export const PREFS_KEY = 'polaris:prefs:v1'
 
-export const DEFAULT_PREFS = { sound: true, haptics: true }
+export const DEFAULT_PREFS = {
+  sound: true,
+  haptics: true,
+  layoutId: 'single',
+  filterId: 'original',
+  stamp: true,
+}
 
 // Keeps only known preference keys with the right types, so stored junk can never break the UI.
 export function sanitizePrefs(value) {
@@ -8,6 +17,13 @@ export function sanitizePrefs(value) {
   return {
     sound: typeof source.sound === 'boolean' ? source.sound : DEFAULT_PREFS.sound,
     haptics: typeof source.haptics === 'boolean' ? source.haptics : DEFAULT_PREFS.haptics,
+    layoutId: LAYOUTS.some((item) => item.id === source.layoutId)
+      ? source.layoutId
+      : DEFAULT_PREFS.layoutId,
+    filterId: FILTERS.some((item) => item.id === source.filterId)
+      ? source.filterId
+      : DEFAULT_PREFS.filterId,
+    stamp: typeof source.stamp === 'boolean' ? source.stamp : DEFAULT_PREFS.stamp,
   }
 }
 

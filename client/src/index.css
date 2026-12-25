@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 @custom-variant wide (@media (min-width: 640px) and (orientation: landscape));
-@custom-variant wide-lg (@media (min-width: 1000px) and (orientation: landscape));
 
 @theme {
   --color-paper: #f5f1e8;
@@ -85,14 +84,6 @@ body {
 
 button:not(:disabled) {
   cursor: pointer;
-}
-
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
 }
 
 /* Printing only ever shows the finished photo, never the app UI. */

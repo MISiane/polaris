@@ -22,13 +22,13 @@ export default function ResultScreen({ result, onFinish }) {
 
   function handleDownload() {
     downloadBlob(result.blob, photoFilename(new Date()))
-    onFinish('Saved to your Downloads folder')
+    onFinish(savedMessage())
   }
 
   async function handleShare() {
     const outcome = await shareBlob(result.blob, photoFilename(new Date()))
     if (outcome === 'shared') onFinish()
-    else if (outcome === 'downloaded') onFinish('Saved to your Downloads folder')
+    else if (outcome === 'downloaded') onFinish(savedMessage())
   }
 
   function handlePrint() {
@@ -81,6 +81,14 @@ export default function ResultScreen({ result, onFinish }) {
       </div>
     </div>
   )
+}
+
+function savedMessage() {
+  const touch =
+    window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints ?? 0) > 0
+  return touch
+    ? 'Saved to Downloads. Share → Save to Photos puts it in your gallery.'
+    : 'Saved to your Downloads folder'
 }
 
 function ActionButton({ label, icon, onClick, tone }) {
