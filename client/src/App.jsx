@@ -1,0 +1,61 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import CameraScreen from './components/CameraScreen.jsx'
+import ResultScreen from './components/ResultScreen.jsx'
+import SettingsSheet from './components/SettingsSheet.jsx'
+import { useInstallPrompt } from './hooks/useInstallPrompt.js'
+
+export default function App() {
+  const [result, setResult] = useState(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [toast, setToast] = useState(null)
+  const toastTimer = useRef(null)
+  const install = useInstallPrompt()
+
+  const showToast = useCallback((message) => {
+    setToast(message)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(null), 2800)
+  }, [])
+
+  useEffect(
+    () => () => {
+      clearTimeout(toastTimer.current)
+    },
+    [],
+  )
+
+  const handleFinish = useCallback(
+    (message) => {
+      setResult(null)
+      if (message) showToast(message)
+    },
+    [showToast],
+  )
+
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+
+  return (
+    <div className="relative h-dvh overflow-hidden">
+      {result ? (
+        <ResultScreen key={result.url} result={result} onFinish={handleFinish} />
+      ) : (
+        <CameraScreen onCapture={setResult} onOpenSettings={openSettings} />
+      )}
+
+      <SettingsSheet open={settingsOpen} onClose={closeSettings} install={install} />
+
+      {toast && (
+        <div className="pointer-events-none fixed inset-x-0 top-[max(4.25rem,calc(env(safe-area-inset-top)+3.5rem))] z-[60] flex justify-center px-4">
+          <div
+            role="status"
+            aria-live="polite"
+            className="animate-toast-in rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-paper shadow-lg"
+          >
+            {toast}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
