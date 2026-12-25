@@ -10,6 +10,7 @@ import {
 } from '../src/utils/layouts.js'
 import { formatFilmDate, photoFilename } from '../src/utils/date.js'
 import { FILTERS } from '../src/utils/presets.js'
+import { DEFAULT_PREFS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
 
 test('every layout has the right number of in-bounds, non-overlapping cells', () => {
   for (const layout of LAYOUTS) {
@@ -59,4 +60,34 @@ test('six filter presets, original unfiltered, warm paper frame', () => {
   assert.equal(FILTERS[0].css, 'none')
   assert.ok(FILTERS.every((filter) => filter.id && filter.label && filter.css))
   assert.equal(FRAME_COLOR, '#fcfbf7')
+})
+
+test('preferences sanitize stored junk and survive blocked storage', () => {
+  assert.deepEqual(sanitizePrefs(null), DEFAULT_PREFS)
+  assert.deepEqual(sanitizePrefs('nope'), DEFAULT_PREFS)
+  assert.deepEqual(sanitizePrefs([]), DEFAULT_PREFS)
+  assert.deepEqual(sanitizePrefs({ sound: false, extra: 1 }), { sound: false, haptics: true })
+  assert.deepEqual(sanitizePrefs({ sound: 'no', haptics: 0 }), DEFAULT_PREFS)
+
+  const store = new Map()
+  const storage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+  }
+  savePrefs({ sound: false, haptics: false, junk: true }, storage)
+  assert.deepEqual(loadPrefs(storage), { sound: false, haptics: false })
+  assert.equal(JSON.parse(store.values().next().value).junk, undefined, 'unknown keys not stored')
+  assert.deepEqual(loadPrefs({ getItem: () => '{broken' }), DEFAULT_PREFS)
+
+  const blocked = {
+    getItem() {
+      throw new Error('blocked')
+    },
+    setItem() {
+      throw new Error('blocked')
+    },
+  }
+  assert.deepEqual(loadPrefs(blocked), DEFAULT_PREFS)
+  assert.doesNotThrow(() => savePrefs({ sound: false }, blocked))
+  assert.deepEqual(loadPrefs(), DEFAULT_PREFS)
 })

@@ -8,8 +8,9 @@ backend, and Polaris never stores your photos.
 
 - **Layouts:** Single, Polaroid, Strip 3, Strip 4, Grid 4
 - **Filters:** Original, B&W, Warm Film, Faded, Cool, Vintage
-- **Camera:** front/back flip, mirror, torch where supported, 3-2-1 countdown,
-  classic film date imprint toggle
+- **Camera:** starts on the front camera, mirrored; flip, mirror, torch where
+  supported, 3-2-1 countdown, classic film date imprint toggle, and synthesized
+  countdown/shutter sound plus vibration (switchable in Settings)
 - **Result screen:** Download/Save, Share, Print, Discard. After any action the
   photo leaves memory and a fresh session starts.
 - **PWA:** installable, offline app shell and capture

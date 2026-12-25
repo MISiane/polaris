@@ -3,6 +3,7 @@ import CameraScreen from './components/CameraScreen.jsx'
 import ResultScreen from './components/ResultScreen.jsx'
 import SettingsSheet from './components/SettingsSheet.jsx'
 import { useInstallPrompt } from './hooks/useInstallPrompt.js'
+import { usePrefs } from './hooks/usePrefs.js'
 
 export default function App() {
   const [result, setResult] = useState(null)
@@ -10,6 +11,7 @@ export default function App() {
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
   const install = useInstallPrompt()
+  const [prefs, updatePrefs] = usePrefs()
 
   const showToast = useCallback((message) => {
     setToast(message)
@@ -40,10 +42,16 @@ export default function App() {
       {result ? (
         <ResultScreen key={result.url} result={result} onFinish={handleFinish} />
       ) : (
-        <CameraScreen onCapture={setResult} onOpenSettings={openSettings} />
+        <CameraScreen onCapture={setResult} onOpenSettings={openSettings} prefs={prefs} />
       )}
 
-      <SettingsSheet open={settingsOpen} onClose={closeSettings} install={install} />
+      <SettingsSheet
+        open={settingsOpen}
+        onClose={closeSettings}
+        install={install}
+        prefs={prefs}
+        onUpdatePrefs={updatePrefs}
+      />
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 top-[max(4.25rem,calc(env(safe-area-inset-top)+3.5rem))] z-[60] flex justify-center px-4">

@@ -21,8 +21,8 @@ function describeError(err) {
 export function useCamera() {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
-  const [facing, setFacing] = useState('environment')
-  const [mirror, setMirror] = useState(false)
+  const [facing, setFacing] = useState('user')
+  const [mirror, setMirror] = useState(true)
   const [attempt, setAttempt] = useState(0)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(null)

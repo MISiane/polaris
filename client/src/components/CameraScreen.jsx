@@ -14,13 +14,17 @@ import { FILTERS } from '../utils/presets.js'
 import { LAYOUTS, getLayoutSpec } from '../utils/layouts.js'
 import { canvasToBlob, captureShot, composeLayout } from '../utils/compose.js'
 import { formatFilmDate } from '../utils/date.js'
+import { playShutter, playTick } from '../utils/feedback.js'
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const COUNT_MS = 650
+const COUNT_MS = 1000
+const FLASH_MS = 200
+const POSE_GAP_MS = 1200
+const DEVELOP_MS = 450
 const SWATCH =
   'linear-gradient(135deg, #e8b78a 0%, #b96f4a 38%, #3c5a6b 72%, #f3dfbf 100%)'
 
-export default function CameraScreen({ onCapture, onOpenSettings }) {
+export default function CameraScreen({ onCapture, onOpenSettings, prefs }) {
   const {
     videoRef,
     mirror,
@@ -83,26 +87,28 @@ export default function CameraScreen({ onCapture, onOpenSettings }) {
         for (let n = 3; n >= 1; n -= 1) {
           if (runIdRef.current !== runId) return
           setCountdown(n)
+          playTick(n, prefs)
           await wait(COUNT_MS)
         }
         if (runIdRef.current !== runId) return
 
         setCountdown(null)
         setFlash(true)
+        playShutter(prefs)
         shots.push(captureShot(video, { mirror, filterCss, stamp, date: new Date() }))
-        await wait(170)
+        await wait(FLASH_MS)
         if (runIdRef.current !== runId) return
         setFlash(false)
 
         if (i < spec.shots - 1) {
-          await wait(480)
+          await wait(POSE_GAP_MS)
           if (runIdRef.current !== runId) return
         }
       }
 
       setDeveloping(true)
       const canvas = composeLayout(shots, layoutId)
-      const blob = await canvasToBlob(canvas)
+      const [blob] = await Promise.all([canvasToBlob(canvas), wait(DEVELOP_MS)])
       if (runIdRef.current !== runId) return
       runIdRef.current += 1
       onCapture({
@@ -214,6 +220,7 @@ export default function CameraScreen({ onCapture, onOpenSettings }) {
               <div className="pointer-events-none absolute inset-0 grid place-items-center">
                 <span
                   key={countdown}
+                  style={{ animationDuration: `${COUNT_MS}ms` }}
                   className="animate-count-pop font-serif text-[clamp(72px,30cqw,132px)] leading-none font-semibold text-paper [text-shadow:0_4px_24px_rgba(0,0,0,0.55)]"
                 >
                   {countdown}

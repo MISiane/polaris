@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { CloseIcon, DownloadIcon } from './Icons.jsx'
 
-export default function SettingsSheet({ open, onClose, install }) {
+export default function SettingsSheet({ open, onClose, install, prefs, onUpdatePrefs }) {
   const closeRef = useRef(null)
 
   useEffect(() => {
@@ -76,6 +76,24 @@ export default function SettingsSheet({ open, onClose, install }) {
 
         <section className="mt-5 border-t border-line pt-5">
           <h3 className="text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
+            Feedback
+          </h3>
+          <div className="mt-1.5 -mx-1">
+            <ToggleRow
+              label="Countdown & shutter sound"
+              checked={prefs.sound}
+              onChange={(sound) => onUpdatePrefs({ sound })}
+            />
+            <ToggleRow
+              label="Vibration"
+              checked={prefs.haptics}
+              onChange={(haptics) => onUpdatePrefs({ haptics })}
+            />
+          </div>
+        </section>
+
+        <section className="mt-5 border-t border-line pt-5">
+          <h3 className="text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
             About
           </h3>
           <p className="mt-2 text-[15px] leading-relaxed text-ink">
@@ -89,5 +107,30 @@ export default function SettingsSheet({ open, onClose, install }) {
         <p className="mt-6 text-center text-xs text-ink-soft">Polaris · Version 1.0.0</p>
       </div>
     </div>
+  )
+}
+
+function ToggleRow({ label, checked, onChange }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-12 w-full items-center justify-between gap-4 rounded-xl px-1 text-left text-[15px] text-ink transition active:scale-[0.99]"
+    >
+      <span>{label}</span>
+      <span
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+          checked ? 'bg-ink' : 'bg-line'
+        }`}
+      >
+        <span
+          className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-paper shadow transition-transform ${
+            checked ? 'translate-x-5' : ''
+          }`}
+        />
+      </span>
+    </button>
   )
 }
