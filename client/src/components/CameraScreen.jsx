@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Header from './Header.jsx'
+import FilterLayers from './FilterLayers.jsx'
+import FilterSwatch from './FilterSwatch.jsx'
 import {
   AlertIcon,
+  ChevronDownIcon,
   DateIcon,
   FlipIcon,
   LayoutGlyph,
@@ -11,7 +14,7 @@ import {
 } from './Icons.jsx'
 import { useCamera } from '../hooks/useCamera.js'
 import { FILTERS } from '../utils/presets.js'
-import { LAYOUTS, getLayoutSpec } from '../utils/layouts.js'
+import { LAYOUTS, ZOOMS, getLayoutSpec } from '../utils/layouts.js'
 import { canvasToBlob, captureShot, composeLayout } from '../utils/compose.js'
 import { formatFilmDate } from '../utils/date.js'
 import { playShutter, playTick } from '../utils/feedback.js'
@@ -21,10 +24,14 @@ const COUNT_MS = 1000
 const FLASH_MS = 200
 const POSE_GAP_MS = 1200
 const DEVELOP_MS = 450
-const SWATCH =
-  'linear-gradient(135deg, #e8b78a 0%, #b96f4a 38%, #3c5a6b 72%, #f3dfbf 100%)'
 
-export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdatePrefs }) {
+export default function CameraScreen({
+  onCapture,
+  onOpenSettings,
+  onOpenFilters,
+  prefs,
+  onUpdatePrefs,
+}) {
   const {
     videoRef,
     mirror,
@@ -39,6 +46,7 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
   } = useCamera()
 
   const { layoutId, filterId, stamp } = prefs
+  const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
   const [countdown, setCountdown] = useState(null)
   const [shotIndex, setShotIndex] = useState(0)
@@ -58,6 +66,17 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
   const filter = FILTERS.find((item) => item.id === filterId) ?? FILTERS[0]
   const canShoot = ready && !busy
 
+  // Zoom framing belongs to the current camera; switching or retrying starts back at 1×.
+  function handleFlip() {
+    setZoom(1)
+    flip()
+  }
+
+  function handleRetry() {
+    setZoom(1)
+    retry()
+  }
+
   function stopSession() {
     runIdRef.current += 1
     setBusy(false)
@@ -74,7 +93,6 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
 
     const runId = ++runIdRef.current
     const spec = getLayoutSpec(layoutId)
-    const filterCss = filter.css
     const shots = []
     setBusy(true)
     setShotIndex(1)
@@ -93,7 +111,7 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
         setCountdown(null)
         setFlash(true)
         playShutter(prefs)
-        shots.push(captureShot(video, { mirror, filterCss, stamp, date: new Date() }))
+        shots.push(captureShot(video, { mirror, filter, zoom, stamp, date: new Date() }))
         await wait(FLASH_MS)
         if (runIdRef.current !== runId) return
         setFlash(false)
@@ -144,12 +162,18 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
             <video
               ref={videoRef}
               className="absolute inset-0 h-full w-full object-cover"
-              style={{ filter: filter.css, transform: mirror ? 'scaleX(-1)' : 'none' }}
+              style={{
+                filter: filter.grade,
+                transform: `scale(${mirror ? -zoom : zoom}, ${zoom})`,
+                transition: 'transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+              }}
               playsInline
               muted
               autoPlay
               aria-label="Camera preview"
             />
+
+            {ready && !error && <FilterLayers layers={filter.layers} />}
 
             {!ready && !error && (
               <div className="absolute inset-0 grid place-items-center bg-[#12110f] text-paper/80">
@@ -166,7 +190,7 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
                 <p className="text-[14px] leading-relaxed text-paper/85">{error}</p>
                 <button
                   type="button"
-                  onClick={retry}
+                  onClick={handleRetry}
                   className="mt-1 min-h-11 rounded-full border border-paper/30 px-5 text-[14px] font-semibold transition active:scale-95"
                 >
                   Try again
@@ -206,6 +230,28 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
             {busy && layout.shots > 1 && (
               <div className="absolute top-3 left-3 rounded-full bg-black/40 px-3 py-1.5 text-[12px] font-semibold text-paper tabular-nums backdrop-blur-md">
                 {shotIndex} / {layout.shots}
+              </div>
+            )}
+
+            {ready && !error && !busy && (
+              <div className="absolute bottom-[calc(4.5%_+_6.2cqw_+_0.5rem)] left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/45 p-0.5 backdrop-blur-md select-none">
+                {ZOOMS.map((value) => {
+                  const active = zoom === value
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={active}
+                      aria-label={`Zoom ${value}×`}
+                      onClick={() => setZoom(value)}
+                      className={`h-10 min-w-11 rounded-full px-2.5 text-[12px] font-semibold transition active:scale-95 ${
+                        active ? 'bg-paper text-ink' : 'text-paper/90'
+                      }`}
+                    >
+                      {value}×
+                    </button>
+                  )
+                })}
               </div>
             )}
 
@@ -291,44 +337,25 @@ export default function CameraScreen({ onCapture, onOpenSettings, prefs, onUpdat
           </div>
 
           <div>
-            <h2 className="mb-0.5 text-[10.5px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
+            <h2 className="mb-1 text-[10.5px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
               Filter
             </h2>
-            <div className="grid grid-cols-6 gap-0.5">
-              {FILTERS.map((item) => {
-                const active = item.id === filterId
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={active}
-                    onClick={() => onUpdatePrefs({ filterId: item.id })}
-                    className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-1 transition active:scale-95 disabled:opacity-50"
-                  >
-                    <span
-                      className={`h-11 w-11 rounded-full transition ${
-                        active
-                          ? 'ring-2 ring-ink ring-offset-2 ring-offset-paper'
-                          : 'ring-1 ring-black/10'
-                      }`}
-                      style={{ background: SWATCH, filter: item.css }}
-                    />
-                    <span
-                      className={`max-w-full text-center text-[11.5px] leading-[1.15] ${
-                        active ? 'font-bold text-ink' : 'font-medium text-ink-soft'
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={onOpenFilters}
+              disabled={busy}
+              aria-haspopup="dialog"
+              aria-label={`Change filter (currently ${filter.label})`}
+              className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-line bg-card px-3 text-left transition active:scale-[0.99] disabled:opacity-50"
+            >
+              <FilterSwatch filter={filter} className="h-8 w-8" />
+              <span className="flex-1 text-[14px] font-semibold text-ink">{filter.label}</span>
+              <ChevronDownIcon className="h-[18px] w-[18px] text-ink-soft" />
+            </button>
           </div>
 
           <div className="grid grid-cols-[1fr_auto_1fr] items-center wide:pt-1">
-            <ToolButton label="Flip" onClick={flip} disabled={!canShoot} icon={<FlipIcon />} />
+            <ToolButton label="Flip" onClick={handleFlip} disabled={!canShoot} icon={<FlipIcon />} />
             <button
               type="button"
               onClick={handleShutter}

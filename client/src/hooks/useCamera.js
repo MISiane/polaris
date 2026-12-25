@@ -43,8 +43,8 @@ export function useCamera() {
           audio: false,
           video: {
             facingMode: { ideal: facing },
-            width: { ideal: 1920 },
-            height: { ideal: 1440 },
+            width: { ideal: 3840 },
+            height: { ideal: 2880 },
           },
         })
         if (cancelled) {

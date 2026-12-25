@@ -119,6 +119,14 @@ export function CloseIcon(props) {
   )
 }
 
+export function ChevronDownIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  )
+}
+
 export function AlertIcon(props) {
   return (
     <Svg {...props}>

@@ -1,24 +1,328 @@
+// Each look has a CSS `grade` (used on the live <video> and on ctx.filter at capture)
+// plus frame-space `layers` (washes, grain, vignette, scanlines) rendered by filterLayers.js.
 export const FILTERS = [
-  { id: 'original', label: 'Original', css: 'none' },
-  { id: 'bw', label: 'B&W', css: 'grayscale(1) contrast(1.08)' },
+  { id: 'original', label: 'Original', grade: 'none', layers: [] },
+  {
+    id: 'bw',
+    label: 'B&W',
+    grade: 'grayscale(1) contrast(1.12) brightness(1.03)',
+    layers: [
+      { type: 'grain', opacity: 0.12, blend: 'soft-light' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.78, 0.78],
+        blend: 'multiply',
+        stops: [
+          [0.55, 'rgba(15, 14, 13, 0)'],
+          [1, 'rgba(15, 14, 13, 0.4)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'noir',
+    label: 'Noir',
+    grade: 'grayscale(1) contrast(1.34) brightness(0.97)',
+    layers: [
+      { type: 'grain', opacity: 0.24, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.74, 0.74],
+        blend: 'multiply',
+        stops: [
+          [0.45, 'rgba(8, 8, 8, 0)'],
+          [1, 'rgba(8, 8, 8, 0.62)'],
+        ],
+      },
+    ],
+  },
   {
     id: 'warm',
     label: 'Warm Film',
-    css: 'sepia(0.24) saturate(1.18) contrast(1.05) brightness(1.03)',
+    grade: 'sepia(0.22) saturate(1.18) contrast(1.06) brightness(1.03) hue-rotate(-6deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.25, 0.15],
+        r: [0.9, 0.9],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(255, 186, 120, 0.32)'],
+          [1, 'rgba(255, 186, 120, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.13, blend: 'soft-light' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.8, 0.8],
+        blend: 'multiply',
+        stops: [
+          [0.62, 'rgba(30, 18, 10, 0)'],
+          [1, 'rgba(30, 18, 10, 0.32)'],
+        ],
+      },
+    ],
   },
   {
     id: 'faded',
     label: 'Faded',
-    css: 'contrast(0.86) saturate(0.78) brightness(1.09) sepia(0.1)',
-  },
-  {
-    id: 'cool',
-    label: 'Cool',
-    css: 'saturate(1.08) contrast(1.04) brightness(1.02) hue-rotate(-12deg)',
+    grade: 'contrast(0.84) saturate(0.74) brightness(1.09)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [1.05, 1.05],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(176, 164, 224, 0.34)'],
+          [0.7, 'rgba(176, 164, 224, 0.18)'],
+          [1, 'rgba(176, 164, 224, 0.08)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.5, 0.4],
+        r: [0.9, 0.9],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(240, 232, 246, 0.18)'],
+          [1, 'rgba(240, 232, 246, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.08, blend: 'soft-light' },
+    ],
   },
   {
     id: 'vintage',
     label: 'Vintage',
-    css: 'sepia(0.52) contrast(0.95) saturate(0.85) brightness(1.02)',
+    grade: 'sepia(0.5) contrast(0.95) saturate(0.82) brightness(1.03)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.35],
+        r: [0.8, 0.8],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(255, 226, 170, 0.2)'],
+          [1, 'rgba(255, 226, 170, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.16, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.8, 0.8],
+        blend: 'multiply',
+        stops: [
+          [0.5, 'rgba(48, 28, 12, 0)'],
+          [1, 'rgba(48, 28, 12, 0.52)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flash',
+    label: 'Flash',
+    grade: 'contrast(1.14) brightness(1.06) saturate(1.04)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.45],
+        r: [0.56, 0.54],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(255, 250, 240, 0.52)'],
+          [0.5, 'rgba(255, 250, 240, 0.2)'],
+          [1, 'rgba(255, 250, 240, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.09, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.75, 0.75],
+        blend: 'multiply',
+        stops: [
+          [0.4, 'rgba(16, 14, 12, 0)'],
+          [1, 'rgba(16, 14, 12, 0.58)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'digicam',
+    label: 'Digicam',
+    grade: 'saturate(1.32) contrast(1.1) brightness(1.04) sepia(0.04)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.3],
+        r: [0.62, 0.52],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(255, 214, 160, 0.32)'],
+          [1, 'rgba(255, 214, 160, 0)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.12, 0.95],
+        r: [0.95, 0.95],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(96, 186, 205, 0.36)'],
+          [0.55, 'rgba(96, 186, 205, 0.14)'],
+          [1, 'rgba(96, 186, 205, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.2, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.8, 0.8],
+        blend: 'multiply',
+        stops: [
+          [0.55, 'rgba(20, 26, 30, 0)'],
+          [1, 'rgba(20, 26, 30, 0.3)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'y2k',
+    label: 'Y2K',
+    grade: 'brightness(1.12) contrast(1.12) saturate(1.24) hue-rotate(-10deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.95, 0.05],
+        r: [1.05, 1.05],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(160, 215, 255, 0.52)'],
+          [0.45, 'rgba(160, 215, 255, 0.16)'],
+          [1, 'rgba(160, 215, 255, 0)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [1.1, 1.1],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(150, 200, 255, 0.26)'],
+          [1, 'rgba(150, 200, 255, 0.12)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.07, blend: 'overlay' },
+    ],
+  },
+  {
+    id: 'glow',
+    label: 'Soft Glow',
+    grade: 'brightness(1.08) contrast(0.92) saturate(0.86) hue-rotate(-12deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.4],
+        r: [0.7, 0.62],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(255, 188, 188, 0.44)'],
+          [0.55, 'rgba(255, 196, 188, 0.17)'],
+          [1, 'rgba(255, 200, 190, 0)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.2, 0.15],
+        r: [0.9, 0.9],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(255, 214, 186, 0.36)'],
+          [1, 'rgba(255, 214, 186, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.06, blend: 'soft-light' },
+    ],
+  },
+  {
+    id: 'golden',
+    label: 'Golden',
+    grade: 'sepia(0.2) saturate(1.2) contrast(1.03) brightness(1.05) hue-rotate(-10deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.92, 0.02],
+        r: [0.95, 0.95],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(255, 178, 84, 0.64)'],
+          [0.35, 'rgba(255, 170, 84, 0.22)'],
+          [1, 'rgba(255, 170, 84, 0)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.5, 0.2],
+        r: [1, 1],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(255, 164, 86, 0.32)'],
+          [1, 'rgba(255, 164, 86, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.1, blend: 'soft-light' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.82, 0.82],
+        blend: 'multiply',
+        stops: [
+          [0.6, 'rgba(40, 20, 6, 0)'],
+          [1, 'rgba(40, 20, 6, 0.3)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'vhs',
+    label: 'VHS',
+    grade: 'blur(0.6px) contrast(0.9) saturate(0.85) brightness(1.03) hue-rotate(-18deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.15, 0.1],
+        r: [1, 1],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(150, 120, 210, 0.36)'],
+          [0.6, 'rgba(150, 120, 210, 0.14)'],
+          [1, 'rgba(150, 120, 210, 0)'],
+        ],
+      },
+      {
+        type: 'scanlines',
+        period: 6,
+        thickness: 2,
+        color: 'rgba(10, 8, 20, 0.3)',
+        blend: 'multiply',
+        opacity: 0.6,
+      },
+      { type: 'grain', opacity: 0.16, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.8, 0.8],
+        blend: 'multiply',
+        stops: [
+          [0.5, 'rgba(10, 8, 20, 0)'],
+          [1, 'rgba(10, 8, 20, 0.44)'],
+        ],
+      },
+    ],
   },
 ]

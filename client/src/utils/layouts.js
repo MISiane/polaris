@@ -64,6 +64,22 @@ export function getLayoutSpec(id) {
   return { id, ...spec, shots: spec.cells.length }
 }
 
+export const ZOOMS = [1, 2, 5]
+
+// Centre-crops a source rect for digital zoom; zoom < 1 or invalid is treated as 1.
+export function zoomRect(rect, zoom) {
+  const safeZoom = Number.isFinite(zoom) && zoom > 1 ? zoom : 1
+  if (safeZoom === 1 || !rect.sw || !rect.sh) return { ...rect }
+  const sw = rect.sw / safeZoom
+  const sh = rect.sh / safeZoom
+  return {
+    sx: rect.sx + (rect.sw - sw) / 2,
+    sy: rect.sy + (rect.sh - sh) / 2,
+    sw,
+    sh,
+  }
+}
+
 // Source crop that cover-fits a srcW x srcH camera frame into a dstW x dstH output.
 export function coverRect(srcW, srcH, dstW, dstH) {
   if (!srcW || !srcH) return { sx: 0, sy: 0, sw: 0, sh: 0 }

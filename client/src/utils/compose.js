@@ -1,10 +1,13 @@
 import { formatFilmDate } from './date.js'
-import { FRAME_COLOR, SHOT_H, SHOT_W, coverRect, getLayoutSpec } from './layouts.js'
+import { drawFilterLayers } from './filterLayers.js'
+import { FRAME_COLOR, SHOT_H, SHOT_W, coverRect, getLayoutSpec, zoomRect } from './layouts.js'
 
-// Draws one camera frame into a 3:4 shot canvas, baking in mirror, filter and date stamp.
+const NO_FILTER = { grade: 'none', layers: [] }
+
+// Draws one camera frame into a 3:4 shot canvas, baking in mirror, zoom, filter and date stamp.
 export function captureShot(
   video,
-  { mirror = false, filterCss = 'none', stamp = true, date = new Date() } = {},
+  { mirror = false, filter = NO_FILTER, zoom = 1, stamp = true, date = new Date() } = {},
 ) {
   const canvas = document.createElement('canvas')
   canvas.width = SHOT_W
@@ -13,17 +16,23 @@ export function captureShot(
   ctx.fillStyle = '#111111'
   ctx.fillRect(0, 0, SHOT_W, SHOT_H)
 
-  const { sx, sy, sw, sh } = coverRect(video.videoWidth, video.videoHeight, SHOT_W, SHOT_H)
+  const { sx, sy, sw, sh } = zoomRect(
+    coverRect(video.videoWidth, video.videoHeight, SHOT_W, SHOT_H),
+    zoom,
+  )
   if (sw > 0 && sh > 0) {
     ctx.save()
     if (mirror) {
       ctx.translate(SHOT_W, 0)
       ctx.scale(-1, 1)
     }
-    ctx.filter = filterCss
+    ctx.filter = filter.grade
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(video, sx, sy, sw, sh, 0, 0, SHOT_W, SHOT_H)
     ctx.restore()
+
+    // Light layers stay in frame space (not mirrored) and sit below the date stamp.
+    drawFilterLayers(ctx, filter.layers, SHOT_W, SHOT_H)
   }
 
   if (stamp) drawFilmDate(ctx, SHOT_W, SHOT_H, date)
