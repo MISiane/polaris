@@ -1,9 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { CloseIcon } from './Icons.jsx'
 import ThemeSwatch from './ThemeSwatch.jsx'
-import { THEMES, TITLE_MAX } from '../utils/themes.js'
+import { FONTS, THEMES, TITLE_MAX, getTheme, getTitleFont } from '../utils/themes.js'
 
-export default function ThemeSheet({ open, onClose, themeId, title, onThemeChange, onTitleChange }) {
+export default function ThemeSheet({
+  open,
+  onClose,
+  themeId,
+  title,
+  fontId,
+  onThemeChange,
+  onTitleChange,
+  onFontChange,
+}) {
   const closeRef = useRef(null)
 
   useEffect(() => {
@@ -17,6 +26,8 @@ export default function ThemeSheet({ open, onClose, themeId, title, onThemeChang
   }, [open, onClose])
 
   if (!open) return null
+
+  const activeFont = getTitleFont(fontId, getTheme(themeId))
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -98,6 +109,42 @@ export default function ThemeSheet({ open, onClose, themeId, title, onThemeChang
           enterKeyHint="done"
           className="mt-1.5 min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-[15px] text-ink placeholder:text-ink-soft/70 focus:border-ink focus:outline-none"
         />
+
+        <span
+          id="title-font-label"
+          className="mt-3 block text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase"
+        >
+          Title font
+        </span>
+        <div
+          role="group"
+          aria-labelledby="title-font-label"
+          className="mt-1.5 grid grid-cols-4 gap-1.5"
+        >
+          {FONTS.map((font) => {
+            const active = font.id === activeFont.id
+            return (
+              <button
+                key={font.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onFontChange(font.id)}
+                style={{
+                  fontFamily: font.family,
+                  fontWeight: font.weight,
+                  fontStyle: font.italic ? 'italic' : 'normal',
+                }}
+                className={`min-h-11 min-w-0 rounded-xl border px-0.5 text-[9.5px] leading-none whitespace-nowrap transition active:scale-95 min-[360px]:text-[11.5px] ${
+                  active
+                    ? 'border-ink bg-ink text-paper'
+                    : 'border-line bg-card text-ink'
+                }`}
+              >
+                {font.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )

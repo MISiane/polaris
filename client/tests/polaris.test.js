@@ -16,7 +16,15 @@ import {
   scanlineLayerCss,
 } from '../src/utils/filterLayers.js'
 import { FILTERS } from '../src/utils/presets.js'
-import { DEFAULT_THEME_ID, THEMES, TITLE_MAX, getTheme } from '../src/utils/themes.js'
+import {
+  DEFAULT_THEME_ID,
+  FONTS,
+  THEMES,
+  TITLE_MAX,
+  fontCanvas,
+  getTheme,
+  getTitleFont,
+} from '../src/utils/themes.js'
 import { DEFAULT_PREFS, TIMER_OPTIONS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
 
 const SINGLE = getLayoutSpec('single')
@@ -98,6 +106,31 @@ test('themes are well formed and unknown ids fall back to the default', () => {
   assert.equal(getTheme('missing').id, DEFAULT_THEME_ID)
   assert.equal(getTheme('noir').id, 'noir')
   assert.equal(TITLE_MAX, 32)
+})
+
+test('title fonts are well formed and fall back to the theme style until one is picked', () => {
+  assert.deepEqual(FONTS.map((font) => font.id), ['classic', 'bold', 'type', 'script'])
+  assert.equal(new Set(FONTS.map((font) => font.label)).size, FONTS.length)
+  for (const font of FONTS) {
+    assert.ok(font.label, `${font.id} label`)
+    assert.ok(font.family.length > 0, `${font.id} family`)
+    assert.ok(font.weight >= 400 && font.weight <= 900, `${font.id} weight`)
+    assert.equal(typeof font.italic, 'boolean', `${font.id} italic flag`)
+    assert.equal(typeof font.upper, 'boolean', `${font.id} upper flag`)
+    assert.ok(font.spacing >= 0 && font.spacing < 0.2, `${font.id} spacing`)
+    const css = fontCanvas(font, 40)
+    assert.ok(css.includes('40px') && css.includes(font.family), `${font.id} canvas font`)
+    assert.equal(css.startsWith('italic'), font.italic, `${font.id} italic prefix`)
+  }
+  // Serif themes default to Classic, display themes to Bold; an explicit pick overrides either.
+  for (const theme of THEMES) {
+    const expected = theme.style === 'display' ? 'bold' : 'classic'
+    assert.equal(getTitleFont(null, theme).id, expected, `${theme.id} default font`)
+    assert.equal(getTitleFont('nope', theme).id, expected, `${theme.id} unknown font`)
+    assert.equal(getTitleFont('script', theme).id, 'script', `${theme.id} explicit font`)
+  }
+  assert.equal(getTitleFont(null, null).id, 'classic')
+  assert.equal(getTitleFont('type', undefined).id, 'type')
 })
 
 test('film date and filename formatting', () => {

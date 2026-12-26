@@ -6,7 +6,7 @@ import {
   titleBand,
   zoomRect,
 } from './layouts.js'
-import { DEFAULT_THEME_ID, TITLE_MAX, getTheme } from './themes.js'
+import { DEFAULT_THEME_ID, TITLE_MAX, fontCanvas, getTheme, getTitleFont } from './themes.js'
 
 export const NO_FILTER = { id: 'original', label: 'Original', grade: 'none', layers: [] }
 
@@ -69,13 +69,26 @@ export async function developPhoto({
   layoutId,
   themeId = DEFAULT_THEME_ID,
   title = '',
+  titleFont = null,
 }) {
   const shots = raws.map((raw, i) =>
     applyLook(raw, { filter, stamp, date: dates?.[i] ?? new Date() }),
   )
-  const canvas = composeLayout(shots, layoutId, { themeId, title })
+  const canvas = composeLayout(shots, layoutId, { themeId, title, titleFont })
   const blob = await canvasToBlob(canvas)
   return { canvas, blob }
+}
+
+// Small ungraded preview of one raw shot for the retake picker on the Result screen.
+export function rawThumb(raw, max = 96) {
+  const scale = max / Math.max(raw.width, raw.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(raw.width * scale))
+  canvas.height = Math.max(1, Math.round(raw.height * scale))
+  const ctx = canvas.getContext('2d')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(raw, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.72)
 }
 
 function drawFilmDate(ctx, w, h, date) {
@@ -106,15 +119,15 @@ function paintFrame(ctx, w, h, theme) {
   ctx.fillRect(0, 0, w, h)
 }
 
-function drawTitle(ctx, spec, theme, title) {
+function drawTitle(ctx, spec, theme, title, fontId) {
   const text = title.trim()
   if (!text) return
   const band = titleBand(spec)
-  const display = theme.style === 'display'
-  const label = display ? text.toUpperCase() : text
+  const font = getTitleFont(fontId, theme)
+  const label = font.upper ? text.toUpperCase() : text
   const maxWidth = spec.width * 0.86
   const maxSize = Math.round(Math.min(spec.width * 0.075, band.height * 0.5))
-  const spacingFor = (size) => (display ? Math.round(size * 0.07) : 0)
+  const spacingFor = (size) => Math.round(size * font.spacing)
 
   ctx.save()
   ctx.textAlign = 'center'
@@ -122,18 +135,21 @@ function drawTitle(ctx, spec, theme, title) {
   ctx.fillStyle = theme.ink
   let size = Math.max(16, maxSize)
   for (; size > 14; size -= 2) {
-    ctx.font = display
-      ? `800 ${size}px "Avenir Next", "Segoe UI", system-ui, sans-serif`
-      : `italic 600 ${size}px "Iowan Old Style", "Palatino Linotype", Georgia, serif`
+    ctx.font = fontCanvas(font, size)
     ctx.letterSpacing = `${spacingFor(size)}px`
     if (ctx.measureText(label).width <= maxWidth) break
   }
+  ctx.font = fontCanvas(font, size)
   // Letter spacing also trails the last glyph; nudge right to keep the word optically centred.
   ctx.fillText(label, spec.width / 2 + spacingFor(size) / 2, band.top + band.height / 2 + size * 0.04)
   ctx.restore()
 }
 
-export function composeLayout(shots, layoutId, { themeId = DEFAULT_THEME_ID, title = '' } = {}) {
+export function composeLayout(
+  shots,
+  layoutId,
+  { themeId = DEFAULT_THEME_ID, title = '', titleFont = null } = {},
+) {
   const spec = getLayoutSpec(layoutId)
   const theme = getTheme(themeId)
   const canvas = document.createElement('canvas')
@@ -148,7 +164,7 @@ export function composeLayout(shots, layoutId, { themeId = DEFAULT_THEME_ID, tit
     const shot = shots[i]
     if (shot) ctx.drawImage(shot, 0, 0, shot.width, shot.height, cell.x, cell.y, cell.w, cell.h)
   })
-  drawTitle(ctx, spec, theme, String(title).slice(0, TITLE_MAX))
+  drawTitle(ctx, spec, theme, String(title).slice(0, TITLE_MAX), titleFont)
 
   return canvas
 }

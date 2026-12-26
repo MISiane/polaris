@@ -18,21 +18,28 @@ backend, and Polaris never stores your photos.
   saved photo (not just a CSS overlay). On the Result screen, **Change** opens
   the same sheet to re-apply a look to the photo you just took; the finished
   image, download, share and print all update.
-- **Themes & title:** six frame themes — Paper, Noir, Sky, Cherry, Blush, Lilac
-  (gradient frames with matching title ink and type style) — plus an optional
-  title drawn in a footer band below the photos (up to 32 characters). Both are
-  edited from the Result screen's Theme pill and re-render the finished photo
-  live.
+- **Themes, title & font:** six frame themes — Paper, Noir, Sky, Cherry, Blush,
+  Lilac (gradient frames with matching title ink) — plus an optional title
+  drawn in a footer band below the photos (up to 32 characters) in one of four
+  font styles: Classic, Bold, Typewriter, Script. A title starts in the theme's
+  own style (Classic for serif themes, Bold caps for display themes) until a
+  font is picked. All of it is edited from the Result screen's Theme pill and
+  re-renders the finished photo live.
+- **Retake one photo:** on Strip 3, Strip 4 and Grid 4, the Result screen shows
+  a numbered thumbnail of each shot; tapping one returns to the camera in
+  retake mode for just that slot (cancel with Cancel or back). The new shot
+  keeps the layout, look, theme, title and font. Single/Polaroid shots are
+  retaken by discarding the result.
 - **Zoom:** 1× / 2× / 5× pill inside the viewfinder; centre-crop software zoom
   that applies to both the preview and the captured photo. Resets to 1× on
   flip, retry, and every new session; never saved.
 - **Camera:** starts on the front camera, mirrored; flip, mirror, torch where
   supported, classic film date imprint toggle, and synthesized countdown/shutter
   sound plus vibration (switchable in Settings). Settings also adds a preview-only
-  6×6 framing grid and a countdown timer of Off / 3s / 5s / 10s.
-- **Result screen:** Look change, theme & title edit, Download/Save, Share,
-  Print, Discard. After any terminal action the photo leaves memory and a fresh
-  session starts.
+  3×3 framing grid and a countdown timer of Off / 3s / 5s / 10s.
+- **Result screen:** Look change, theme/title/font edit, per-photo retake on
+  multi-shot layouts, Download/Save, Share, Print, Discard. After any terminal
+  action the photo leaves memory and a fresh session starts.
 - **Remembers settings:** sound, vibration, last layout/filter/theme,
   date-stamp toggle, framing grid and timer length are kept in local storage
   (preferences only, never photos; the title is per photo and not saved).
@@ -55,7 +62,7 @@ over HTTPS. In `client/`:
 - `npm run preview` — serve the production build locally
 - `npm test` — layout geometry (per-layout shot aspect and title band),
   cover-fit/zoom crop, date/filename, filter presets and look engine, theme
-  presets, preferences validation (including grid, timer and theme)
+  presets, title fonts, preferences validation (including grid, timer and theme)
 - `npm run lint` — oxlint
 
 ## Notes and limits
@@ -71,12 +78,17 @@ over HTTPS. In `client/`:
   Result screen is open, the ungraded shots stay in memory so the look, frame
   theme and title can be changed; they are dropped when the result is finished
   or discarded.
-- The 6×6 framing grid is a viewfinder guide only and is not drawn into photos.
+- The 3×3 framing grid is a viewfinder guide only and is not drawn into photos.
 - Picking a look or theme on the Result screen also remembers it for the next
-  camera shot; the title applies only to the current photo.
-- Title text is drawn with system fonts (serif italic or bold display caps,
-  uppercased for Noir/Sky/Cherry/Lilac), so it can look slightly different
-  across phones.
+  camera shot; the title and font apply only to the current photo.
+- Title text is drawn with system fonts (serif italic, bold display caps,
+  typewriter or a system script face; Bold/Typewriter are uppercased), so it
+  can look slightly different across phones — the Script face in particular
+  varies by device.
+- A retake uses the camera settings current at that moment (look, zoom, mirror,
+  timer) and the result's locked layout and date-stamp choice; the retaken
+  shot gets a fresh date imprint. Leaving the Result screen for a retake keeps
+  the previous image in memory until the new one is ready.
 - **Zoom is software crop**, not the phone's optical/hardware zoom. The stream
   is requested near 2560×1920 (capped around 5 MP to keep camera start and
   preview light). Its 5× sharpness depends on the camera mode the phone grants;

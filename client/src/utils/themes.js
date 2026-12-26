@@ -15,3 +15,55 @@ export const THEMES = [
 export function getTheme(id) {
   return THEMES.find((theme) => theme.id === id) ?? THEMES[0]
 }
+
+// Title fonts offered on the Result screen. `upper` and `spacing` match how the canvas draws the title;
+// `family` uses system fonts only so the picker preview and the saved photo stay offline and alike.
+export const FONTS = [
+  {
+    id: 'classic',
+    label: 'Classic',
+    family: '"Iowan Old Style", "Palatino Linotype", Georgia, serif',
+    weight: 600,
+    italic: true,
+    upper: false,
+    spacing: 0,
+  },
+  {
+    id: 'bold',
+    label: 'Bold',
+    family: '"Avenir Next", "Segoe UI", system-ui, sans-serif',
+    weight: 800,
+    italic: false,
+    upper: true,
+    spacing: 0.07,
+  },
+  {
+    id: 'type',
+    label: 'Typewriter',
+    family: '"Courier New", Courier, monospace',
+    weight: 700,
+    italic: false,
+    upper: true,
+    spacing: 0.06,
+  },
+  {
+    id: 'script',
+    label: 'Script',
+    family: '"Segoe Script", "Bradley Hand", "Snell Roundhand", cursive',
+    weight: 600,
+    italic: true,
+    upper: false,
+    spacing: 0,
+  },
+]
+
+// The font used for the title: an explicit pick, otherwise the theme's default style until one is picked.
+export function getTitleFont(fontId, theme) {
+  const picked = FONTS.find((font) => font.id === fontId)
+  if (picked) return picked
+  return FONTS.find((font) => font.id === (theme?.style === 'display' ? 'bold' : 'classic'))
+}
+
+export function fontCanvas(font, size) {
+  return `${font.italic ? 'italic ' : ''}${font.weight} ${size}px ${font.family}`
+}

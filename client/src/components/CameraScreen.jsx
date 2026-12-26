@@ -30,6 +30,9 @@ export default function CameraScreen({
   onOpenFilters,
   prefs,
   onUpdatePrefs,
+  retake = null,
+  onRetake,
+  onCancelRetake,
 }) {
   const {
     videoRef,
@@ -44,7 +47,10 @@ export default function CameraScreen({
     toggleTorch,
   } = useCamera()
 
-  const { layoutId, filterId, stamp, grid, timer } = prefs
+  const { filterId, grid, timer } = prefs
+  // While retaking one photo, the layout and date stamp stay locked to the result being edited.
+  const layoutId = retake?.layoutId ?? prefs.layoutId
+  const stamp = retake?.stamp ?? prefs.stamp
   const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
   const [countdown, setCountdown] = useState(null)
@@ -94,12 +100,13 @@ export default function CameraScreen({
     const runId = ++runIdRef.current
     const raws = []
     const dates = []
+    const shotCount = retake ? 1 : spec.shots
     setBusy(true)
-    setShotIndex(1)
+    setShotIndex(retake ? retake.index + 1 : 1)
 
     try {
-      for (let i = 0; i < spec.shots; i += 1) {
-        setShotIndex(i + 1)
+      for (let i = 0; i < shotCount; i += 1) {
+        setShotIndex(retake ? retake.index + 1 : i + 1)
         for (let n = timer; n >= 1; n -= 1) {
           if (runIdRef.current !== runId) return
           setCountdown(n)
@@ -117,10 +124,19 @@ export default function CameraScreen({
         if (runIdRef.current !== runId) return
         setFlash(false)
 
-        if (i < spec.shots - 1) {
+        if (i < shotCount - 1) {
           await wait(POSE_GAP_MS)
           if (runIdRef.current !== runId) return
         }
+      }
+
+      if (retake) {
+        // App swaps the shot into the result and closes this screen on success; on failure stay for another try.
+        setDeveloping(true)
+        await onRetake(raws[0], dates[0])
+        if (runIdRef.current !== runId) return
+        stopSession()
+        return
       }
 
       setDeveloping(true)
@@ -153,15 +169,26 @@ export default function CameraScreen({
     <div className="flex h-full flex-col">
       <Header
         right={
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            disabled={busy}
-            aria-label="Open settings"
-            className="grid h-11 w-11 place-items-center rounded-full text-ink transition active:scale-95 disabled:opacity-40"
-          >
-            <SettingsIcon className="h-[22px] w-[22px]" />
-          </button>
+          retake ? (
+            <button
+              type="button"
+              onClick={onCancelRetake}
+              aria-label="Cancel retake"
+              className="min-h-11 rounded-full border border-line bg-card px-5 text-[14px] font-semibold text-ink transition active:scale-95"
+            >
+              Cancel
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              disabled={busy}
+              aria-label="Open settings"
+              className="grid h-11 w-11 place-items-center rounded-full text-ink transition active:scale-95 disabled:opacity-40"
+            >
+              <SettingsIcon className="h-[22px] w-[22px]" />
+            </button>
+          )
         }
       />
 
@@ -194,21 +221,21 @@ export default function CameraScreen({
             {grid && ready && !error && (
               <div
                 aria-hidden="true"
-                data-grid="6x6"
+                data-grid="3x3"
                 className="pointer-events-none absolute inset-0"
               >
-                {[1, 2, 3, 4, 5].map((i) => (
+                {[1, 2].map((i) => (
                   <span
                     key={i}
                     className="absolute top-0 bottom-0 w-px -translate-x-1/2 bg-white/50 shadow-[0_0_1px_rgba(0,0,0,0.45)]"
-                    style={{ left: `${(i / 6) * 100}%` }}
+                    style={{ left: `${(i / 3) * 100}%` }}
                   />
                 ))}
-                {[1, 2, 3, 4, 5].map((i) => (
+                {[1, 2].map((i) => (
                   <span
                     key={`h${i}`}
                     className="absolute right-0 left-0 h-px -translate-y-1/2 bg-white/50 shadow-[0_0_1px_rgba(0,0,0,0.45)]"
-                    style={{ top: `${(i / 6) * 100}%` }}
+                    style={{ top: `${(i / 3) * 100}%` }}
                   />
                 ))}
               </div>
@@ -266,9 +293,15 @@ export default function CameraScreen({
               </div>
             )}
 
-            {busy && layout.shots > 1 && (
+            {retake && ready && !error && !busy && (
+              <div className="absolute top-3 left-3 rounded-full bg-black/45 px-3 py-1.5 text-[12px] font-semibold text-paper backdrop-blur-md">
+                Retaking {retake.index + 1} of {retake.total}
+              </div>
+            )}
+
+            {busy && (retake || layout.shots > 1) && (
               <div className="absolute top-3 left-3 rounded-full bg-black/40 px-3 py-1.5 text-[12px] font-semibold text-paper tabular-nums backdrop-blur-md">
-                {shotIndex} / {layout.shots}
+                {shotIndex} / {retake ? retake.total : layout.shots}
               </div>
             )}
 
@@ -339,41 +372,43 @@ export default function CameraScreen({
         </section>
 
         <section className="flex flex-col gap-3 select-none wide:gap-4">
-          <div>
-            <h2 className="mb-1.5 text-[10.5px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
-              Layout
-            </h2>
-            <div className="grid grid-cols-5 gap-1">
-              {LAYOUTS.map((item) => {
-                const active = item.id === layoutId
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={active}
-                    onClick={() => onUpdatePrefs({ layoutId: item.id })}
-                    className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-1 transition active:scale-95 disabled:opacity-50"
-                  >
-                    <span
-                      className={`grid h-11 w-full max-w-[72px] place-items-center rounded-xl border transition ${
-                        active ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink'
-                      }`}
+          {!retake && (
+            <div>
+              <h2 className="mb-1.5 text-[10.5px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
+                Layout
+              </h2>
+              <div className="grid grid-cols-5 gap-1">
+                {LAYOUTS.map((item) => {
+                  const active = item.id === layoutId
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={active}
+                      onClick={() => onUpdatePrefs({ layoutId: item.id })}
+                      className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-1 transition active:scale-95 disabled:opacity-50"
                     >
-                      <LayoutGlyph id={item.id} className="h-5 w-5" />
-                    </span>
-                    <span
-                      className={`max-w-full text-center text-[11.5px] leading-none ${
-                        active ? 'font-bold text-ink' : 'font-medium text-ink-soft'
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                )
-              })}
+                      <span
+                        className={`grid h-11 w-full max-w-[72px] place-items-center rounded-xl border transition ${
+                          active ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink'
+                        }`}
+                      >
+                        <LayoutGlyph id={item.id} className="h-5 w-5" />
+                      </span>
+                      <span
+                        className={`max-w-full text-center text-[11.5px] leading-none ${
+                          active ? 'font-bold text-ink' : 'font-medium text-ink-soft'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
             <div className="flex justify-center">
@@ -408,13 +443,15 @@ export default function CameraScreen({
                 icon={<FilterSwatch filter={filter} className="h-[34px] w-[34px]" />}
                 className="w-14 max-[359px]:w-[52px]"
               />
-              <ToolButton
-                label="Date"
-                onClick={() => onUpdatePrefs({ stamp: !stamp })}
-                disabled={busy}
-                pressed={stamp}
-                icon={<DateIcon />}
-              />
+              {!retake && (
+                <ToolButton
+                  label="Date"
+                  onClick={() => onUpdatePrefs({ stamp: !stamp })}
+                  disabled={busy}
+                  pressed={stamp}
+                  icon={<DateIcon />}
+                />
+              )}
             </div>
           </div>
         </section>

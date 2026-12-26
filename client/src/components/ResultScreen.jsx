@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import Header from './Header.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
 import ThemeSwatch from './ThemeSwatch.jsx'
 import { ChevronDownIcon, DownloadIcon, PrintIcon, ShareIcon, TrashIcon } from './Icons.jsx'
 import { FILTERS } from '../utils/presets.js'
 import { getTheme } from '../utils/themes.js'
+import { rawThumb } from '../utils/compose.js'
 import { downloadBlob, shareBlob } from '../utils/share.js'
 import { photoFilename } from '../utils/date.js'
 
@@ -13,14 +14,17 @@ export default function ResultScreen({
   onFinish,
   onOpenFilters,
   onOpenTheme,
+  onRetake,
   busy = false,
 }) {
   const printRequested = useRef(false)
   const filter = FILTERS.find((item) => item.id === result.filterId) ?? FILTERS[0]
   const theme = getTheme(result.themeId)
   const title = (result.title ?? '').trim()
-
-  useEffect(() => () => URL.revokeObjectURL(result.url), [result.url])
+  const thumbs = useMemo(
+    () => (result.raws.length > 1 ? result.raws.map((raw) => rawThumb(raw)) : []),
+    [result.raws],
+  )
 
   // Printing is a terminal action: once the print dialog closes, the session ends.
   useEffect(() => {
@@ -72,10 +76,38 @@ export default function ResultScreen({
         </div>
 
         <div className="wide:flex wide:h-full wide:flex-col wide:justify-center">
-          <p className="mx-auto mt-2 mb-2.5 max-w-[34ch] text-center text-[13px] leading-relaxed text-ink-soft wide:mb-5">
+          <p
+            className={`mx-auto mt-2 mb-2.5 max-w-[34ch] text-center text-[13px] leading-relaxed text-ink-soft wide:mb-5 ${
+              thumbs.length > 1 ? 'max-[379px]:hidden' : ''
+            }`}
+          >
             Polaris doesn't keep photos. Choose what to do with this one.
           </p>
           <div className="flex flex-col gap-2">
+            {thumbs.length > 1 && (
+              <div className="flex items-center gap-2">
+                <span className="shrink-0 text-[11px] font-semibold tracking-[0.12em] text-ink-soft uppercase">
+                  Retake
+                </span>
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                  {thumbs.map((src, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => onRetake(index)}
+                      disabled={busy}
+                      aria-label={`Retake photo ${index + 1} of ${thumbs.length}`}
+                      className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line bg-card transition active:scale-95 disabled:opacity-50"
+                    >
+                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <span className="absolute right-0 bottom-0 rounded-tl-md bg-ink/80 px-1 text-[9px] leading-[1.4] font-bold text-paper">
+                        {index + 1}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <button
               type="button"
               onClick={onOpenFilters}

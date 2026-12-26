@@ -15,6 +15,7 @@ const TITLE_DEBOUNCE_MS = 160
 export default function App() {
   const [result, setResult] = useState(null)
   const [editing, setEditing] = useState(false)
+  const [retake, setRetake] = useState(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
@@ -23,6 +24,7 @@ export default function App() {
   const editRun = useRef(0)
   const editTimer = useRef(null)
   const resultRef = useRef(null)
+  const lastUrl = useRef(null)
   const install = useInstallPrompt()
   const [prefs, updatePrefs] = usePrefs()
 
@@ -40,7 +42,17 @@ export default function App() {
     [],
   )
 
-  // `result` carries the chosen look/theme/title; the ref lets async edits merge into the latest state.
+  // The result's blob URL lives here, not in ResultScreen, so it survives a retake trip through the camera.
+  useEffect(() => {
+    if (lastUrl.current && lastUrl.current !== result?.url) URL.revokeObjectURL(lastUrl.current)
+    lastUrl.current = result?.url ?? null
+  }, [result?.url])
+
+  useEffect(() => () => {
+    if (lastUrl.current) URL.revokeObjectURL(lastUrl.current)
+  }, [])
+
+  // `result` carries the chosen look/theme/title/font; the ref lets async edits merge into the latest state.
   const putResult = useCallback((next) => {
     resultRef.current = next
     setResult(next)
@@ -51,6 +63,7 @@ export default function App() {
       editRun.current += 1
       clearTimeout(editTimer.current)
       setEditing(false)
+      setRetake(null)
       putResult(captured)
     },
     [putResult],
@@ -61,6 +74,7 @@ export default function App() {
       editRun.current += 1
       clearTimeout(editTimer.current)
       setEditing(false)
+      setRetake(null)
       putResult(null)
       if (message) showToast(message)
     },
@@ -73,6 +87,8 @@ export default function App() {
   const closeFilters = useCallback(() => setFilterOpen(false), [])
   const openTheme = useCallback(() => setThemeOpen(true), [])
   const closeTheme = useCallback(() => setThemeOpen(false), [])
+  const startRetake = useCallback((index) => setRetake(index), [])
+  const cancelRetake = useCallback(() => setRetake(null), [])
 
   // Re-renders the finished photo from its ungraded shots; the latest edit wins.
   const developResult = useCallback(
@@ -89,6 +105,7 @@ export default function App() {
           layoutId: spec.layoutId,
           themeId: spec.themeId,
           title: spec.title,
+          titleFont: spec.titleFont,
         })
         if (editRun.current !== run) return
         const current = resultRef.current
@@ -148,10 +165,50 @@ export default function App() {
     (title) => applyEdit({ title }, { delay: TITLE_DEBOUNCE_MS }),
     [applyEdit],
   )
+  const handleFontChange = useCallback(
+    (titleFont) => applyEdit({ titleFont }),
+    [applyEdit],
+  )
 
-  // Android back closes an open sheet or discards the result before leaving the app.
-  // Returning true keeps the guard armed for the screen underneath the sheet.
-  useBackGuard(settingsOpen || filterOpen || themeOpen || Boolean(result), () => {
+  // Swaps one freshly shot frame into the result, then re-renders with all current edits kept.
+  const handleRetake = useCallback(
+    async (raw, date) => {
+      const current = resultRef.current
+      if (!current || retake == null) return
+      const raws = current.raws.map((item, i) => (i === retake ? raw : item))
+      const dates = current.dates.map((item, i) => (i === retake ? date : item))
+      const run = ++editRun.current
+      setEditing(true)
+      try {
+        const filter = FILTERS.find((item) => item.id === current.filterId) ?? FILTERS[0]
+        const { canvas, blob } = await developPhoto({
+          raws,
+          dates,
+          filter,
+          stamp: current.stamp,
+          layoutId: current.layoutId,
+          themeId: current.themeId,
+          title: current.title,
+          titleFont: current.titleFont,
+        })
+        if (editRun.current !== run) return
+        const latest = resultRef.current
+        if (!latest) return
+        const url = URL.createObjectURL(blob)
+        putResult({ ...latest, raws, dates, blob, url, width: canvas.width, height: canvas.height })
+        setRetake(null)
+      } catch (err) {
+        console.error(err)
+      } finally {
+        if (editRun.current === run) setEditing(false)
+      }
+    },
+    [putResult, retake],
+  )
+
+  // Android back closes an open sheet, cancels a retake, or discards the result before leaving the app.
+  // Returning true keeps the guard armed for the screen underneath.
+  useBackGuard(settingsOpen || filterOpen || themeOpen || retake != null || Boolean(result), () => {
     if (settingsOpen) {
       closeSettings()
       return Boolean(result)
@@ -164,18 +221,28 @@ export default function App() {
       closeTheme()
       return Boolean(result)
     }
+    if (retake != null) {
+      setRetake(null)
+      return true
+    }
     handleFinish()
     return false
   })
 
+  const retakeInfo =
+    retake != null && result
+      ? { index: retake, total: result.raws.length, layoutId: result.layoutId, stamp: result.stamp }
+      : null
+
   return (
     <div className="relative h-dvh overflow-hidden">
-      {result ? (
+      {result && !retakeInfo ? (
         <ResultScreen
           result={result}
           onFinish={handleFinish}
           onOpenFilters={openFilters}
           onOpenTheme={openTheme}
+          onRetake={startRetake}
           busy={editing}
         />
       ) : (
@@ -185,6 +252,9 @@ export default function App() {
           onOpenFilters={openFilters}
           prefs={prefs}
           onUpdatePrefs={updatePrefs}
+          retake={retakeInfo}
+          onRetake={handleRetake}
+          onCancelRetake={cancelRetake}
         />
       )}
 
@@ -208,8 +278,10 @@ export default function App() {
         onClose={closeTheme}
         themeId={result?.themeId ?? prefs.themeId}
         title={result?.title ?? ''}
+        fontId={result?.titleFont ?? null}
         onThemeChange={handleThemeChange}
         onTitleChange={handleTitleChange}
+        onFontChange={handleFontChange}
       />
 
       {toast && (

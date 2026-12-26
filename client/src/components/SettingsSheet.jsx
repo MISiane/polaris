@@ -81,7 +81,7 @@ export default function SettingsSheet({ open, onClose, install, prefs, onUpdateP
           </h3>
           <div className="mt-1.5 -mx-1">
             <ToggleRow
-              label="6×6 grid lines"
+              label="3×3 grid lines"
               checked={prefs.grid}
               onChange={(grid) => onUpdatePrefs({ grid })}
             />
