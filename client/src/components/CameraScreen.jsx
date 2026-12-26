@@ -59,7 +59,6 @@ export default function CameraScreen({
   const [shotIndex, setShotIndex] = useState(0)
   const [flash, setFlash] = useState(false)
   const [developing, setDeveloping] = useState(false)
-  const [showStamp, setShowStamp] = useState(stamp)
   const today = useToday()
   const runIdRef = useRef(0)
 
@@ -279,10 +278,11 @@ export default function CameraScreen({
               <div className="absolute top-3 right-3 flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowStamp((value) => !value)}
+                  onClick={() => onUpdatePrefs({ stamp: !stamp })}
                   aria-label="Toggle date stamp"
-                  aria-pressed={showStamp}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-black/40 text-paper backdrop-blur-md transition active:scale-95"
+                  aria-pressed={stamp}
+                  disabled={Boolean(retake)}
+                  className="grid h-11 w-11 place-items-center rounded-full bg-black/40 text-paper backdrop-blur-md transition active:scale-95 disabled:opacity-40"
                 >
                   <DateIcon />
                 </button>
@@ -347,7 +347,7 @@ export default function CameraScreen({
               </div>
             )}
 
-            {showStamp && ready && !error && (
+            {stamp && ready && !error && (
               <DateStamp text={today} shotAspect={spec.shotW / spec.shotH} />
             )}
 
