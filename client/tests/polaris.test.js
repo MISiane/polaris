@@ -18,7 +18,7 @@ import {
   scanlineLayerCss,
 } from '../src/utils/filterLayers.js'
 import { FILTERS } from '../src/utils/presets.js'
-import { DEFAULT_PREFS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
+import { DEFAULT_PREFS, TIMER_OPTIONS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
 
 test('every layout has the right number of in-bounds, non-overlapping cells', () => {
   for (const layout of LAYOUTS) {
@@ -174,13 +174,31 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
     stamp: false,
   })
 
+  // Grid toggle and countdown timer: only booleans / offered timer values are kept.
+  assert.deepEqual(TIMER_OPTIONS, [0, 3, 5, 10])
+  assert.equal(DEFAULT_PREFS.grid, false)
+  assert.equal(DEFAULT_PREFS.timer, 3)
+  assert.deepEqual(sanitizePrefs({ grid: 'on', timer: 7 }), DEFAULT_PREFS)
+  assert.deepEqual(sanitizePrefs({ grid: true, timer: 0 }), { ...DEFAULT_PREFS, grid: true, timer: 0 })
+  assert.equal(sanitizePrefs({ timer: 10 }).timer, 10)
+  assert.equal(sanitizePrefs({ timer: '5' }).timer, 3)
+
   const store = new Map()
   const storage = {
     getItem: (key) => store.get(key) ?? null,
     setItem: (key, value) => store.set(key, value),
   }
   savePrefs(
-    { sound: false, haptics: false, layoutId: 'grid4', filterId: 'bw', stamp: false, junk: true },
+    {
+      sound: false,
+      haptics: false,
+      layoutId: 'grid4',
+      filterId: 'bw',
+      stamp: false,
+      grid: true,
+      timer: 5,
+      junk: true,
+    },
     storage,
   )
   assert.deepEqual(loadPrefs(storage), {
@@ -189,6 +207,8 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
     layoutId: 'grid4',
     filterId: 'bw',
     stamp: false,
+    grid: true,
+    timer: 5,
   })
   assert.equal(JSON.parse(store.values().next().value).junk, undefined, 'unknown keys not stored')
   assert.deepEqual(loadPrefs({ getItem: () => '{broken' }), DEFAULT_PREFS)

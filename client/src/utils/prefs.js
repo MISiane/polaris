@@ -3,12 +3,17 @@ import { FILTERS } from './presets.js'
 
 export const PREFS_KEY = 'polaris:prefs:v1'
 
+// Countdown seconds offered in Settings; 0 shoots immediately.
+export const TIMER_OPTIONS = [0, 3, 5, 10]
+
 export const DEFAULT_PREFS = {
   sound: true,
   haptics: true,
   layoutId: 'single',
   filterId: 'original',
   stamp: true,
+  grid: false,
+  timer: 3,
 }
 
 // Keeps only known preference keys with the right types, so stored junk can never break the UI.
@@ -24,6 +29,8 @@ export function sanitizePrefs(value) {
       ? source.filterId
       : DEFAULT_PREFS.filterId,
     stamp: typeof source.stamp === 'boolean' ? source.stamp : DEFAULT_PREFS.stamp,
+    grid: typeof source.grid === 'boolean' ? source.grid : DEFAULT_PREFS.grid,
+    timer: TIMER_OPTIONS.includes(source.timer) ? source.timer : DEFAULT_PREFS.timer,
   }
 }
 

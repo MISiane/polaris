@@ -4,7 +4,6 @@ import FilterLayers from './FilterLayers.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
 import {
   AlertIcon,
-  ChevronDownIcon,
   DateIcon,
   FlipIcon,
   LayoutGlyph,
@@ -15,7 +14,7 @@ import {
 import { useCamera } from '../hooks/useCamera.js'
 import { FILTERS } from '../utils/presets.js'
 import { LAYOUTS, ZOOMS, getLayoutSpec } from '../utils/layouts.js'
-import { canvasToBlob, captureShot, composeLayout } from '../utils/compose.js'
+import { captureRaw, developPhoto } from '../utils/compose.js'
 import { formatFilmDate } from '../utils/date.js'
 import { playShutter, playTick } from '../utils/feedback.js'
 
@@ -45,7 +44,7 @@ export default function CameraScreen({
     toggleTorch,
   } = useCamera()
 
-  const { layoutId, filterId, stamp } = prefs
+  const { layoutId, filterId, stamp, grid, timer } = prefs
   const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
   const [countdown, setCountdown] = useState(null)
@@ -93,14 +92,15 @@ export default function CameraScreen({
 
     const runId = ++runIdRef.current
     const spec = getLayoutSpec(layoutId)
-    const shots = []
+    const raws = []
+    const dates = []
     setBusy(true)
     setShotIndex(1)
 
     try {
       for (let i = 0; i < spec.shots; i += 1) {
         setShotIndex(i + 1)
-        for (let n = 3; n >= 1; n -= 1) {
+        for (let n = timer; n >= 1; n -= 1) {
           if (runIdRef.current !== runId) return
           setCountdown(n)
           playTick(n, prefs)
@@ -111,7 +111,8 @@ export default function CameraScreen({
         setCountdown(null)
         setFlash(true)
         playShutter(prefs)
-        shots.push(captureShot(video, { mirror, filter, zoom, stamp, date: new Date() }))
+        raws.push(captureRaw(video, { mirror, zoom }))
+        dates.push(new Date())
         await wait(FLASH_MS)
         if (runIdRef.current !== runId) return
         setFlash(false)
@@ -123,8 +124,10 @@ export default function CameraScreen({
       }
 
       setDeveloping(true)
-      const canvas = composeLayout(shots, layoutId)
-      const [blob] = await Promise.all([canvasToBlob(canvas), wait(DEVELOP_MS)])
+      const [{ canvas, blob }] = await Promise.all([
+        developPhoto({ raws, dates, filter, stamp, layoutId }),
+        wait(DEVELOP_MS),
+      ])
       if (runIdRef.current !== runId) return
       runIdRef.current += 1
       onCapture({
@@ -133,6 +136,10 @@ export default function CameraScreen({
         width: canvas.width,
         height: canvas.height,
         layoutId,
+        filterId: filter.id,
+        stamp,
+        raws,
+        dates,
       })
     } catch (err) {
       console.error(err)
@@ -158,7 +165,7 @@ export default function CameraScreen({
 
       <main className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] wide:grid wide:max-w-[920px] wide:grid-cols-[minmax(0,1fr)_300px] wide:items-center wide:gap-6 wide:px-6">
         <section className="flex min-h-0 flex-1 items-center justify-center wide:h-full">
-          <div className="relative aspect-[3/4] w-[min(100%,calc((100dvh_-_350px)*0.75))] max-w-[520px] overflow-hidden rounded-[26px] bg-[#12110f] shadow-[0_18px_40px_-18px_rgba(27,25,22,0.45)] [container-type:inline-size] wide:w-[min(100%,calc((100dvh_-_84px)*0.75))]">
+          <div className="relative aspect-[3/4] w-[min(100%,calc((100dvh_-_278px)*0.75))] max-w-[520px] overflow-hidden rounded-[26px] bg-[#12110f] shadow-[0_18px_40px_-18px_rgba(27,25,22,0.45)] [container-type:inline-size] wide:w-[min(100%,calc((100dvh_-_84px)*0.75))]">
             <video
               ref={videoRef}
               className="absolute inset-0 h-full w-full object-cover"
@@ -174,6 +181,29 @@ export default function CameraScreen({
             />
 
             {ready && !error && <FilterLayers layers={filter.layers} />}
+
+            {grid && ready && !error && (
+              <div
+                aria-hidden="true"
+                data-grid="6x6"
+                className="pointer-events-none absolute inset-0"
+              >
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <span
+                    key={i}
+                    className="absolute top-0 bottom-0 w-px -translate-x-1/2 bg-white/50 shadow-[0_0_1px_rgba(0,0,0,0.45)]"
+                    style={{ left: `${(i / 6) * 100}%` }}
+                  />
+                ))}
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <span
+                    key={`h${i}`}
+                    className="absolute right-0 left-0 h-px -translate-y-1/2 bg-white/50 shadow-[0_0_1px_rgba(0,0,0,0.45)]"
+                    style={{ top: `${(i / 6) * 100}%` }}
+                  />
+                ))}
+              </div>
+            )}
 
             {!ready && !error && (
               <div className="absolute inset-0 grid place-items-center bg-[#12110f] text-paper/80">
@@ -336,26 +366,15 @@ export default function CameraScreen({
             </div>
           </div>
 
-          <div>
-            <h2 className="mb-1 text-[10.5px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
-              Filter
-            </h2>
-            <button
-              type="button"
-              onClick={onOpenFilters}
-              disabled={busy}
-              aria-haspopup="dialog"
-              aria-label={`Change filter (currently ${filter.label})`}
-              className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-line bg-card px-3 text-left transition active:scale-[0.99] disabled:opacity-50"
-            >
-              <FilterSwatch filter={filter} className="h-8 w-8" />
-              <span className="flex-1 text-[14px] font-semibold text-ink">{filter.label}</span>
-              <ChevronDownIcon className="h-[18px] w-[18px] text-ink-soft" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center wide:pt-1">
-            <ToolButton label="Flip" onClick={handleFlip} disabled={!canShoot} icon={<FlipIcon />} />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
+            <div className="flex justify-center">
+              <ToolButton
+                label="Flip"
+                onClick={handleFlip}
+                disabled={!canShoot}
+                icon={<FlipIcon />}
+              />
+            </div>
             <button
               type="button"
               onClick={handleShutter}
@@ -369,13 +388,25 @@ export default function CameraScreen({
                 }`}
               />
             </button>
-            <ToolButton
-              label="Date"
-              onClick={() => onUpdatePrefs({ stamp: !stamp })}
-              disabled={busy}
-              pressed={stamp}
-              icon={<DateIcon />}
-            />
+            <div className="flex justify-center gap-0 min-[360px]:gap-0.5">
+              <ToolButton
+                label={filter.label}
+                aria-label={`Change filter (currently ${filter.label})`}
+                aria-haspopup="dialog"
+                onClick={onOpenFilters}
+                disabled={busy}
+                pressed={filter.id !== 'original'}
+                icon={<FilterSwatch filter={filter} className="h-[34px] w-[34px]" />}
+                className="w-14 max-[359px]:w-[52px]"
+              />
+              <ToolButton
+                label="Date"
+                onClick={() => onUpdatePrefs({ stamp: !stamp })}
+                disabled={busy}
+                pressed={stamp}
+                icon={<DateIcon />}
+              />
+            </div>
           </div>
         </section>
       </main>
@@ -383,23 +414,24 @@ export default function CameraScreen({
   )
 }
 
-function ToolButton({ label, icon, onClick, disabled, pressed }) {
+function ToolButton({ label, icon, onClick, disabled, pressed, className = '', ...props }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-pressed={pressed}
-      className="flex flex-col items-center gap-1 justify-self-center rounded-2xl px-3 py-1 transition active:scale-95 disabled:opacity-40"
+      {...props}
+      className={`flex flex-col items-center gap-1 rounded-2xl px-0.5 py-1 transition active:scale-95 disabled:opacity-40 min-[360px]:px-1 ${className}`}
     >
       <span
-        className={`grid h-11 w-11 place-items-center rounded-full border transition ${
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border transition ${
           pressed ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink'
         }`}
       >
         {icon}
       </span>
-      <span className="text-[10.5px] font-semibold tracking-[0.14em] text-ink-soft uppercase">
+      <span className="text-[9.5px] leading-none font-semibold tracking-[0.06em] whitespace-nowrap text-ink-soft uppercase min-[360px]:text-[10.5px] min-[360px]:tracking-[0.14em]">
         {label}
       </span>
     </button>

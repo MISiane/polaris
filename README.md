@@ -8,21 +8,25 @@ backend, and Polaris never stores your photos.
 
 - **Layouts:** Single, Polaroid, Strip 3, Strip 4, Grid 4
 - **Filters:** 12 film looks — Original, B&W, Noir, Warm Film, Faded, Vintage,
-  Flash, Digicam, Y2K, Soft Glow, Golden, VHS — picked from a 4×3 filter sheet
-  that keeps the viewfinder visible, with live preview. The chosen look is
-  baked into the saved photo (not just a CSS overlay).
+  Flash, Digicam, Y2K, Soft Glow, Golden, VHS. The camera's Filter tool button
+  shows the current look beside Date and opens a 4×3 filter sheet that keeps
+  the viewfinder visible, with live preview. The chosen look is baked into the
+  saved photo (not just a CSS overlay). On the Result screen, **Change** opens
+  the same sheet to re-apply a look to the photo you just took; the finished
+  image, download, share and print all update.
 - **Zoom:** 1× / 2× / 5× pill inside the viewfinder; centre-crop software zoom
   that applies to both the preview and the captured photo. Resets to 1× on
   flip, retry, and every new session; never saved.
 - **Camera:** starts on the front camera, mirrored; flip, mirror, torch where
-  supported, 3-2-1 countdown, classic film date imprint toggle, and synthesized
-  countdown/shutter sound plus vibration (switchable in Settings)
-- **Result screen:** Download/Save, Share, Print, Discard. After any action the
-  photo leaves memory and a fresh session starts.
-- **Remembers settings:** sound, vibration, last layout/filter and date-stamp
-  toggle are kept in local storage (preferences only, never photos). Android's
-  back button closes the filter sheet, closes Settings, or discards the Result
-  instead of leaving the app.
+  supported, classic film date imprint toggle, and synthesized countdown/shutter
+  sound plus vibration (switchable in Settings). Settings also adds a preview-only
+  6×6 framing grid and a countdown timer of Off / 3s / 5s / 10s.
+- **Result screen:** Look change, Download/Save, Share, Print, Discard. After any
+  terminal action the photo leaves memory and a fresh session starts.
+- **Remembers settings:** sound, vibration, last layout/filter, date-stamp
+  toggle, framing grid and timer length are kept in local storage (preferences
+  only, never photos). Android's back button closes the filter sheet, closes
+  Settings, or discards the Result instead of leaving the app.
 - **PWA:** installable, offline app shell and capture
 
 ## Run
@@ -39,7 +43,7 @@ over HTTPS. In `client/`:
 - `npm run build` — production build in `client/dist`
 - `npm run preview` — serve the production build locally
 - `npm test` — layout geometry, cover-fit/zoom crop, date/filename, filter
-  presets and look engine, preferences validation
+  presets and look engine, preferences validation (including grid + timer)
 - `npm run lint` — oxlint
 
 ## Notes and limits
@@ -50,8 +54,12 @@ over HTTPS. In `client/`:
   image to other apps.
 - **Print** opens the system print dialog from a print-only sheet.
 - Photos are never written to storage. Only small preferences (sound, vibration,
-  last layout/filter, date toggle) are saved locally. Closing the app mid-session
-  loses an unsaved result by design.
+  last layout/filter, date toggle, framing grid, timer) are saved locally.
+  Closing the app mid-session loses an unsaved result by design. While the
+  Result screen is open, the ungraded shots stay in memory so a look can be
+  changed; they are dropped when the result is finished or discarded.
+- The 6×6 framing grid is a viewfinder guide only and is not drawn into photos.
+- Picking a look on the Result screen also remembers it for the next camera shot.
 - **Zoom is software crop**, not the phone's optical/hardware zoom. The stream
   is requested near 2560×1920 (capped around 5 MP to keep camera start and
   preview light). Its 5× sharpness depends on the camera mode the phone grants;

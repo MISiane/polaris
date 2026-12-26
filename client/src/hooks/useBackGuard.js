@@ -17,7 +17,9 @@ export function useBackGuard(active, onBack) {
         stateRef.current.closing = false
         return
       }
-      stateRef.current.onBack?.()
+      // onBack returns true when a guarded screen stays open, so re-arm the entry.
+      const stillGuarded = stateRef.current.onBack?.()
+      if (stillGuarded && !history.state?.polarisGuard) history.pushState({ polarisGuard: true }, '')
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)

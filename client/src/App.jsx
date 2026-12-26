@@ -6,13 +6,17 @@ import SettingsSheet from './components/SettingsSheet.jsx'
 import { useBackGuard } from './hooks/useBackGuard.js'
 import { useInstallPrompt } from './hooks/useInstallPrompt.js'
 import { usePrefs } from './hooks/usePrefs.js'
+import { developPhoto } from './utils/compose.js'
+import { FILTERS } from './utils/presets.js'
 
 export default function App() {
   const [result, setResult] = useState(null)
+  const [editing, setEditing] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
+  const editRun = useRef(0)
   const install = useInstallPrompt()
   const [prefs, updatePrefs] = usePrefs()
 
@@ -29,8 +33,16 @@ export default function App() {
     [],
   )
 
+  const handleCapture = useCallback((captured) => {
+    editRun.current += 1
+    setEditing(false)
+    setResult(captured)
+  }, [])
+
   const handleFinish = useCallback(
     (message) => {
+      editRun.current += 1
+      setEditing(false)
       setResult(null)
       if (message) showToast(message)
     },
@@ -42,20 +54,77 @@ export default function App() {
   const openFilters = useCallback(() => setFilterOpen(true), [])
   const closeFilters = useCallback(() => setFilterOpen(false), [])
 
+  // Picking a look re-renders the finished photo from its ungraded shots; the latest pick wins.
+  const handleFilterChange = useCallback(
+    async (nextFilterId) => {
+      updatePrefs({ filterId: nextFilterId })
+      if (!result) return
+      const run = ++editRun.current
+      if (result.filterId === nextFilterId) {
+        setEditing(false)
+        return
+      }
+      setEditing(true)
+      try {
+        const filter = FILTERS.find((item) => item.id === nextFilterId) ?? FILTERS[0]
+        const { canvas, blob } = await developPhoto({
+          raws: result.raws,
+          dates: result.dates,
+          filter,
+          stamp: result.stamp,
+          layoutId: result.layoutId,
+        })
+        if (editRun.current !== run) return
+        const url = URL.createObjectURL(blob)
+        setResult((current) =>
+          current
+            ? {
+                ...current,
+                blob,
+                url,
+                width: canvas.width,
+                height: canvas.height,
+                filterId: filter.id,
+              }
+            : current,
+        )
+      } catch (err) {
+        console.error(err)
+      } finally {
+        if (editRun.current === run) setEditing(false)
+      }
+    },
+    [result, updatePrefs],
+  )
+
   // Android back closes an open sheet or discards the result before leaving the app.
+  // Returning true keeps the guard armed for the screen underneath the sheet.
   useBackGuard(settingsOpen || filterOpen || Boolean(result), () => {
-    if (settingsOpen) closeSettings()
-    else if (filterOpen) closeFilters()
-    else handleFinish()
+    if (settingsOpen) {
+      closeSettings()
+      return Boolean(result)
+    }
+    if (filterOpen) {
+      closeFilters()
+      return Boolean(result)
+    }
+    handleFinish()
+    return false
   })
 
   return (
     <div className="relative h-dvh overflow-hidden">
       {result ? (
-        <ResultScreen key={result.url} result={result} onFinish={handleFinish} />
+        <ResultScreen
+          result={result}
+          onFinish={handleFinish}
+          onOpenFilters={openFilters}
+          filterId={prefs.filterId}
+          busy={editing}
+        />
       ) : (
         <CameraScreen
-          onCapture={setResult}
+          onCapture={handleCapture}
           onOpenSettings={openSettings}
           onOpenFilters={openFilters}
           prefs={prefs}
@@ -75,7 +144,7 @@ export default function App() {
         open={filterOpen}
         onClose={closeFilters}
         filterId={prefs.filterId}
-        onChange={(filterId) => updatePrefs({ filterId })}
+        onChange={handleFilterChange}
       />
 
       {toast && (

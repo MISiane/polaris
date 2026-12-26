@@ -2,13 +2,10 @@ import { formatFilmDate } from './date.js'
 import { drawFilterLayers } from './filterLayers.js'
 import { FRAME_COLOR, SHOT_H, SHOT_W, coverRect, getLayoutSpec, zoomRect } from './layouts.js'
 
-const NO_FILTER = { grade: 'none', layers: [] }
+export const NO_FILTER = { id: 'original', label: 'Original', grade: 'none', layers: [] }
 
-// Draws one camera frame into a 3:4 shot canvas, baking in mirror, zoom, filter and date stamp.
-export function captureShot(
-  video,
-  { mirror = false, filter = NO_FILTER, zoom = 1, stamp = true, date = new Date() } = {},
-) {
+// Draws the ungraded camera frame (mirror + zoom only), so a look can be applied or changed later.
+export function captureRaw(video, { mirror = false, zoom = 1 } = {}) {
   const canvas = document.createElement('canvas')
   canvas.width = SHOT_W
   canvas.height = SHOT_H
@@ -26,17 +23,41 @@ export function captureShot(
       ctx.translate(SHOT_W, 0)
       ctx.scale(-1, 1)
     }
-    ctx.filter = filter.grade
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(video, sx, sy, sw, sh, 0, 0, SHOT_W, SHOT_H)
     ctx.restore()
-
-    // Light layers stay in frame space (not mirrored) and sit below the date stamp.
-    drawFilterLayers(ctx, filter.layers, SHOT_W, SHOT_H)
   }
+  return canvas
+}
 
+// Bakes a look (grade + frame-space layers) and the date stamp over a 1080x1440 shot.
+export function applyLook(raw, { filter = NO_FILTER, stamp = true, date = new Date() } = {}) {
+  const canvas = document.createElement('canvas')
+  canvas.width = SHOT_W
+  canvas.height = SHOT_H
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#111111'
+  ctx.fillRect(0, 0, SHOT_W, SHOT_H)
+
+  ctx.save()
+  ctx.filter = filter.grade
+  ctx.drawImage(raw, 0, 0)
+  ctx.restore()
+
+  // Light layers stay in frame space (not mirrored) and sit below the date stamp.
+  drawFilterLayers(ctx, filter.layers, SHOT_W, SHOT_H)
   if (stamp) drawFilmDate(ctx, SHOT_W, SHOT_H, date)
   return canvas
+}
+
+// Applies the look to every raw shot, lays them out on the paper frame and encodes the JPEG.
+export async function developPhoto({ raws, dates, filter, stamp, layoutId }) {
+  const shots = raws.map((raw, i) =>
+    applyLook(raw, { filter, stamp, date: dates?.[i] ?? new Date() }),
+  )
+  const canvas = composeLayout(shots, layoutId)
+  const blob = await canvasToBlob(canvas)
+  return { canvas, blob }
 }
 
 function drawFilmDate(ctx, w, h, date) {

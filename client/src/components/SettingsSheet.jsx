@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CloseIcon, DownloadIcon } from './Icons.jsx'
+import { TIMER_OPTIONS } from '../utils/prefs.js'
 
 export default function SettingsSheet({ open, onClose, install, prefs, onUpdatePrefs }) {
   const closeRef = useRef(null)
@@ -29,7 +30,7 @@ export default function SettingsSheet({ open, onClose, install, prefs, onUpdateP
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
-        className="animate-sheet-up relative w-full max-w-md rounded-t-[28px] bg-paper px-6 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(27,25,22,0.18)] sm:rounded-[28px] sm:pb-6 sm:shadow-[0_24px_60px_rgba(27,25,22,0.25)]"
+        className="animate-sheet-up relative max-h-[calc(100dvh_-_0.75rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[28px] bg-paper px-6 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(27,25,22,0.18)] sm:rounded-[28px] sm:pb-6 sm:shadow-[0_24px_60px_rgba(27,25,22,0.25)]"
       >
         <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-line sm:hidden" />
         <div className="flex items-center justify-between">
@@ -76,6 +77,20 @@ export default function SettingsSheet({ open, onClose, install, prefs, onUpdateP
 
         <section className="mt-5 border-t border-line pt-5">
           <h3 className="text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
+            Camera
+          </h3>
+          <div className="mt-1.5 -mx-1">
+            <ToggleRow
+              label="6×6 grid lines"
+              checked={prefs.grid}
+              onChange={(grid) => onUpdatePrefs({ grid })}
+            />
+            <TimerRow value={prefs.timer} onChange={(timer) => onUpdatePrefs({ timer })} />
+          </div>
+        </section>
+
+        <section className="mt-5 border-t border-line pt-5">
+          <h3 className="text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
             Feedback
           </h3>
           <div className="mt-1.5 -mx-1">
@@ -105,6 +120,38 @@ export default function SettingsSheet({ open, onClose, install, prefs, onUpdateP
         </section>
 
         <p className="mt-6 text-center text-xs text-ink-soft">Polaris · Version 1.0.0</p>
+      </div>
+    </div>
+  )
+}
+
+function TimerRow({ value, onChange }) {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-3 px-1">
+      <span id="timer-label" className="text-[15px] text-ink">
+        Timer
+      </span>
+      <div
+        role="group"
+        aria-labelledby="timer-label"
+        className="flex items-center gap-1 rounded-full bg-card p-1 ring-1 ring-line"
+      >
+        {TIMER_OPTIONS.map((seconds) => {
+          const active = seconds === value
+          return (
+            <button
+              key={seconds}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(seconds)}
+              className={`min-h-11 min-w-11 rounded-full px-1 text-[13px] font-semibold tabular-nums transition active:scale-95 ${
+                active ? 'bg-ink text-paper' : 'text-ink-soft'
+              }`}
+            >
+              {seconds === 0 ? 'Off' : `${seconds}s`}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
