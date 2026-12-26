@@ -128,7 +128,7 @@ export default function ResultScreen({
               type="button"
               onClick={onOpenTheme}
               aria-haspopup="dialog"
-              aria-label={`Change theme and title (theme ${theme.label}${title ? `, title ${title}` : ', no title'})`}
+              aria-label={`Change theme, title and date (theme ${theme.label}${title ? `, title ${title}` : ', no title'}, date ${result.stamp ? 'on' : 'off'})`}
               className="flex min-h-11 w-full items-center gap-2.5 rounded-full border border-line bg-card px-3.5 text-left transition active:scale-[0.98]"
             >
               <ThemeSwatch theme={theme} className="h-7 w-7" />

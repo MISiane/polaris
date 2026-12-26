@@ -169,6 +169,10 @@ export default function App() {
     (titleFont) => applyEdit({ titleFont }),
     [applyEdit],
   )
+  const handleStampChange = useCallback(
+    (stamp) => applyEdit({ stamp }, { remember: true }),
+    [applyEdit],
+  )
 
   // Swaps one freshly shot frame into the result, then re-renders with all current edits kept.
   const handleRetake = useCallback(
@@ -279,9 +283,11 @@ export default function App() {
         themeId={result?.themeId ?? prefs.themeId}
         title={result?.title ?? ''}
         fontId={result?.titleFont ?? null}
+        stamp={result?.stamp ?? prefs.stamp}
         onThemeChange={handleThemeChange}
         onTitleChange={handleTitleChange}
         onFontChange={handleFontChange}
+        onStampChange={handleStampChange}
       />
 
       {toast && (

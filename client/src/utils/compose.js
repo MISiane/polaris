@@ -1,4 +1,4 @@
-import { formatFilmDate } from './date.js'
+import { STAMP_HEIGHT, STAMP_PAD, dateStampArt, formatFilmDate } from './date.js'
 import { drawFilterLayers } from './filterLayers.js'
 import {
   coverRect,
@@ -92,18 +92,30 @@ export function rawThumb(raw, max = 96) {
 }
 
 function drawFilmDate(ctx, w, h, date) {
-  const text = formatFilmDate(date)
-  const size = Math.round(h * 0.044)
-  const pad = Math.round(w * 0.045)
+  const art = dateStampArt(formatFilmDate(date))
+  if (!art.width) return
+  const height = Math.round(h * STAMP_HEIGHT)
+  const scale = height / art.height
+  const pad = Math.round(w * STAMP_PAD)
+  const left = w - pad - art.width * scale
+  const top = h - pad - height
+
   ctx.save()
-  ctx.font = `700 ${size}px "Courier New", Courier, monospace`
-  ctx.textAlign = 'right'
-  ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = 'rgba(246, 235, 212, 0.95)'
   ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
-  ctx.shadowBlur = Math.round(size * 0.16)
-  ctx.shadowOffsetY = 1
-  ctx.fillText(text, w - pad, h - pad)
+  ctx.shadowBlur = Math.round(height * 0.16)
+  ctx.shadowOffsetY = Math.max(1, Math.round(height * 0.025))
+  ctx.beginPath()
+  for (const points of art.polygons) {
+    points.forEach(([px, py], i) => {
+      const x = left + px * scale
+      const y = top + py * scale
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    })
+    ctx.closePath()
+  }
+  ctx.fill()
   ctx.restore()
 }
 

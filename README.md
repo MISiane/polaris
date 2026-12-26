@@ -13,7 +13,7 @@ backend, and Polaris never stores your photos.
   shot.
 - **Filters:** 12 film looks — Original, B&W, Noir, Warm Film, Faded, Vintage,
   Flash, Digicam, Y2K, Soft Glow, Golden, VHS. The camera's Filter tool button
-  shows the current look beside Date and opens a 4×3 filter sheet that keeps
+  shows the current look and opens a 4×3 filter sheet that keeps
   the viewfinder visible, with live preview. The chosen look is baked into the
   saved photo (not just a CSS overlay). On the Result screen, **Change** opens
   the same sheet to re-apply a look to the photo you just took; the finished
@@ -23,8 +23,11 @@ backend, and Polaris never stores your photos.
   drawn in a footer band below the photos (up to 32 characters) in one of four
   font styles: Classic, Bold, Typewriter, Script. A title starts in the theme's
   own style (Classic for serif themes, Bold caps for display themes) until a
-  font is picked. All of it is edited from the Result screen's Theme pill and
-  re-renders the finished photo live.
+  font is picked. The same Theme sheet has a **Date imprint** switch: an
+  optional seven-segment digital-clock date (`'26 12 25`) in the bottom-right
+  corner, previewed in the viewfinder and baked into every shot (and re-rendered
+  when toggled after capture). All of it is edited from the Result screen's
+  Theme pill and re-renders the finished photo live.
 - **Retake one photo:** on Strip 3, Strip 4 and Grid 4, the Result screen shows
   a numbered thumbnail of each shot; tapping one returns to the camera in
   retake mode for just that slot (cancel with Cancel or back). The new shot
@@ -34,10 +37,11 @@ backend, and Polaris never stores your photos.
   that applies to both the preview and the captured photo. Resets to 1× on
   flip, retry, and every new session; never saved.
 - **Camera:** starts on the front camera, mirrored; flip, mirror, torch where
-  supported, classic film date imprint toggle, and synthesized countdown/shutter
-  sound plus vibration (switchable in Settings). Settings also adds a preview-only
-  3×3 framing grid and a countdown timer of Off / 3s / 5s / 10s.
-- **Result screen:** Look change, theme/title/font edit, per-photo retake on
+  supported, and synthesized countdown/shutter sound plus vibration (switchable
+  in Settings). Settings also adds a preview-only 3×3 framing grid and a
+  countdown timer of Off / 3s / 5s / 10s.
+- **Result screen:** Look change, theme/title/font/date-imprint edit, per-photo
+  retake on
   multi-shot layouts, Download/Save, Share, Print, Discard. After any terminal
   action the photo leaves memory and a fresh session starts.
 - **Remembers settings:** sound, vibration, last layout/filter/theme,
@@ -61,8 +65,9 @@ over HTTPS. In `client/`:
 - `npm run build` — production build in `client/dist`
 - `npm run preview` — serve the production build locally
 - `npm test` — layout geometry (per-layout shot aspect and title band),
-  cover-fit/zoom crop, date/filename, filter presets and look engine, theme
-  presets, title fonts, preferences validation (including grid, timer and theme)
+  cover-fit/zoom crop, date/filename and seven-segment date stamp geometry,
+  filter presets and look engine, theme presets, title fonts, preferences
+  validation (including grid, timer and theme)
 - `npm run lint` — oxlint
 
 ## Notes and limits
@@ -79,8 +84,10 @@ over HTTPS. In `client/`:
   theme and title can be changed; they are dropped when the result is finished
   or discarded.
 - The 3×3 framing grid is a viewfinder guide only and is not drawn into photos.
-- Picking a look or theme on the Result screen also remembers it for the next
-  camera shot; the title and font apply only to the current photo.
+- Picking a look, theme or date-imprint setting on the Result screen also
+  remembers it for the next camera shot; the title and font apply only to the
+  current photo. The date is stamped at capture time, so a retaken shot gets
+  today's date (rendered in seven-segment digits to match the viewfinder).
 - Title text is drawn with system fonts (serif italic, bold display caps,
   typewriter or a system script face; Bold/Typewriter are uppercased), so it
   can look slightly different across phones — the Script face in particular
@@ -97,6 +104,9 @@ over HTTPS. In `client/`:
   blends happen in CSS while the photo is composited on canvas, so subtle
   grain/blend differences are expected. Film date imprint is always drawn on
   top of the filter.
+- **No page scroll:** the app shell is pinned to the visible viewport (`body`
+  fixed, `html`/`#root` clipped) so Android Chrome's collapsing toolbar after a
+  reload cannot leave the page scrollable. Sheets scroll inside themselves.
 - Torch support varies by device. iOS Safari is not a target.
 - Deploy `client/dist` to any static HTTPS host (Vercel, Netlify, Cloudflare
   Pages, GitHub Pages).
@@ -104,7 +114,7 @@ over HTTPS. In `client/`:
 ## Structure
 
 - `client/src/App.jsx` — screen state, toast, install prompt
-- `client/src/components/` — `CameraScreen`, `ResultScreen`, `FilterSheet`, `FilterLayers`, `FilterSwatch`, `ThemeSheet`, `ThemeSwatch`, `SettingsSheet`, `Header`, `Icons`
+- `client/src/components/` — `CameraScreen`, `ResultScreen`, `DateStamp`, `FilterSheet`, `FilterLayers`, `FilterSwatch`, `ThemeSheet`, `ThemeSwatch`, `SettingsSheet`, `ToggleRow`, `Header`, `Icons`
 - `client/src/hooks/` — `useCamera`, `useInstallPrompt`, `usePrefs`, `useBackGuard`
 - `client/src/utils/` — `layouts`, `presets`, `filterLayers`, `themes`, `compose`, `date`, `share`, `prefs`, `feedback`
 - `client/tests/polaris.test.js` — unit checks for the pure helpers

@@ -63,16 +63,6 @@ export function TorchIcon(props) {
   )
 }
 
-export function DateIcon(props) {
-  return (
-    <Svg {...props}>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M8 3v4M16 3v4M3 10h18" />
-      <path d="M8 14h2M14 14h2M8 17.5h2" />
-    </Svg>
-  )
-}
-
 export function DownloadIcon(props) {
   return (
     <Svg {...props}>

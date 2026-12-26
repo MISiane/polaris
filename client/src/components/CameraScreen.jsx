@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Header from './Header.jsx'
+import DateStamp from './DateStamp.jsx'
 import FilterLayers from './FilterLayers.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
 import {
   AlertIcon,
-  DateIcon,
   FlipIcon,
   LayoutGlyph,
   MirrorIcon,
@@ -328,9 +328,7 @@ export default function CameraScreen({
             )}
 
             {stamp && ready && !error && (
-              <div className="pointer-events-none absolute right-[5%] bottom-[4.5%] font-film text-[5.2cqw] leading-none font-bold tracking-[0.02em] text-[#f6ebd4] [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
-                {today}
-              </div>
+              <DateStamp text={today} shotAspect={spec.shotW / spec.shotH} />
             )}
 
             {countdown != null && (
@@ -432,7 +430,7 @@ export default function CameraScreen({
                 }`}
               />
             </button>
-            <div className="flex justify-center gap-0 min-[360px]:gap-0.5">
+            <div className="flex justify-center">
               <ToolButton
                 label={filter.label}
                 aria-label={`Change filter (currently ${filter.label})`}
@@ -443,15 +441,6 @@ export default function CameraScreen({
                 icon={<FilterSwatch filter={filter} className="h-[34px] w-[34px]" />}
                 className="w-14 max-[359px]:w-[52px]"
               />
-              {!retake && (
-                <ToolButton
-                  label="Date"
-                  onClick={() => onUpdatePrefs({ stamp: !stamp })}
-                  disabled={busy}
-                  pressed={stamp}
-                  icon={<DateIcon />}
-                />
-              )}
             </div>
           </div>
         </section>

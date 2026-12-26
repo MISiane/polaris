@@ -8,7 +8,13 @@ import {
   titleBand,
   zoomRect,
 } from '../src/utils/layouts.js'
-import { formatFilmDate, photoFilename } from '../src/utils/date.js'
+import {
+  STAMP_HEIGHT,
+  STAMP_PAD,
+  dateStampArt,
+  formatFilmDate,
+  photoFilename,
+} from '../src/utils/date.js'
 import {
   BLEND_MODES,
   grainSizeCss,
@@ -137,6 +143,42 @@ test('film date and filename formatting', () => {
   const date = new Date(2026, 11, 25, 9, 5, 7)
   assert.equal(formatFilmDate(date), "'26 12 25")
   assert.equal(photoFilename(date), 'polaris-20261225-090507.jpg')
+})
+
+test('film date imprint is drawn as seven-segment digits', () => {
+  assert.ok(STAMP_HEIGHT > 0 && STAMP_HEIGHT < 0.08)
+  assert.ok(STAMP_PAD > 0 && STAMP_PAD < 0.1)
+
+  // Each digit lights the right number of segments (1 has two, 8 has all seven).
+  const counts = Object.fromEntries(
+    ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => [
+      digit,
+      dateStampArt(digit).polygons.length,
+    ]),
+  )
+  assert.deepEqual(counts, { 0: 6, 1: 2, 2: 5, 3: 5, 4: 4, 5: 5, 6: 6, 7: 3, 8: 7, 9: 6 })
+
+  const art = dateStampArt(formatFilmDate(new Date(2026, 11, 25)))
+  assert.equal(art.height, 100)
+  // Apostrophe + six digits + two spaces: 22 + 6×68 + 2×34.
+  assert.equal(art.width, 22 + 68 * 6 + 34 * 2)
+  assert.equal(art.polygons.length, 1 + 5 + 6 + 2 + 5 + 5 + 5)
+  for (const points of art.polygons) {
+    assert.ok(points.length === 4 || points.length === 6, 'hexagon segment or the tick')
+    for (const [x, y] of points) {
+      assert.ok(Number.isFinite(x) && Number.isFinite(y), 'finite point')
+      assert.ok(x >= 0 && x <= art.width, 'x in bounds')
+      assert.ok(y >= 0 && y <= art.height, 'y in bounds')
+    }
+  }
+
+  // Spaces and the curly apostrophe are handled; unknown characters draw nothing.
+  const spaced = dateStampArt('1 1')
+  assert.equal(spaced.polygons.length, dateStampArt('11').polygons.length)
+  assert.equal(spaced.width - dateStampArt('11').width, 34)
+  assert.equal(dateStampArt('’').polygons.length, 1)
+  assert.deepEqual(dateStampArt('abc'), { width: 0, height: 100, polygons: [] })
+  assert.deepEqual(dateStampArt(''), { width: 0, height: 100, polygons: [] })
 })
 
 test('zoomRect centre-crops the source for 1x, 2x and 5x', () => {

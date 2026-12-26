@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { CloseIcon } from './Icons.jsx'
 import ThemeSwatch from './ThemeSwatch.jsx'
+import ToggleRow from './ToggleRow.jsx'
 import { FONTS, THEMES, TITLE_MAX, getTheme, getTitleFont } from '../utils/themes.js'
 
 export default function ThemeSheet({
@@ -9,9 +10,11 @@ export default function ThemeSheet({
   themeId,
   title,
   fontId,
+  stamp,
   onThemeChange,
   onTitleChange,
   onFontChange,
+  onStampChange,
 }) {
   const closeRef = useRef(null)
 
@@ -144,6 +147,10 @@ export default function ThemeSheet({
               </button>
             )
           })}
+        </div>
+
+        <div className="mt-3 border-t border-line pt-1.5">
+          <ToggleRow label="Date imprint" checked={stamp} onChange={onStampChange} />
         </div>
       </div>
     </div>
