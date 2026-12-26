@@ -73,7 +73,7 @@ export default function App() {
     [putResult],
   )
 
-  const handleFinish = useCallback(
+  const handleDiscard = useCallback(
     (message) => {
       editRun.current += 1
       clearTimeout(editTimer.current)
@@ -91,8 +91,17 @@ export default function App() {
   const closeFilters = useCallback(() => setFilterOpen(false), [])
   const openTheme = useCallback(() => setThemeOpen(true), [])
   const closeTheme = useCallback(() => setThemeOpen(false), [])
-  const startRetake = useCallback((index) => setRetake(index), [])
-  const cancelRetake = useCallback(() => setRetake(null), [])
+  // Starting a retake also invalidates any previous retake's pending development.
+  const startRetake = useCallback((index) => {
+    editRun.current += 1
+    setRetake(index)
+  }, [])
+  // Leaving retake also invalidates an in-flight handleRetake so a late shot can't replace the result.
+  const cancelRetake = useCallback(() => {
+    editRun.current += 1
+    setEditing(false)
+    setRetake(null)
+  }, [])
 
   // Re-renders the finished photo from its ungraded shots; the latest edit wins.
   const developResult = useCallback(
@@ -237,10 +246,10 @@ export default function App() {
       return Boolean(result)
     }
     if (retake != null) {
-      setRetake(null)
+      cancelRetake()
       return true
     }
-    handleFinish()
+    handleDiscard()
     return false
   })
 
@@ -254,7 +263,8 @@ export default function App() {
       {result && !retakeInfo ? (
         <ResultScreen
           result={result}
-          onFinish={handleFinish}
+          onDiscard={handleDiscard}
+          onNotify={showToast}
           onOpenFilters={openFilters}
           onOpenTheme={openTheme}
           onRetake={startRetake}

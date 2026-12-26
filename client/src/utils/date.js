@@ -6,6 +6,12 @@ export function formatFilmDate(date) {
   return `'${yy} ${mm} ${dd}`
 }
 
+// Milliseconds from `now` until the next local midnight.
+export function msUntilNextMidnight(now = new Date()) {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return Math.max(0, next.getTime() - now.getTime())
+}
+
 export function photoFilename(date) {
   const p = (n) => String(n).padStart(2, '0')
   const stamp = `${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}`

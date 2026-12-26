@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import Header from './Header.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
 import ThemeSwatch from './ThemeSwatch.jsx'
@@ -11,13 +11,13 @@ import { photoFilename } from '../utils/date.js'
 
 export default function ResultScreen({
   result,
-  onFinish,
+  onDiscard,
+  onNotify,
   onOpenFilters,
   onOpenTheme,
   onRetake,
   busy = false,
 }) {
-  const printRequested = useRef(false)
   const filter = FILTERS.find((item) => item.id === result.filterId) ?? FILTERS[0]
   const strengthPercent = Math.round(clampStrength(result.filterStrength ?? 1) * 100)
   const partialLook = filter.id !== 'original' && strengthPercent < 100
@@ -28,30 +28,18 @@ export default function ResultScreen({
     [result.raws],
   )
 
-  // Printing is a terminal action: once the print dialog closes, the session ends.
-  useEffect(() => {
-    const onAfterPrint = () => {
-      if (!printRequested.current) return
-      printRequested.current = false
-      onFinish()
-    }
-    window.addEventListener('afterprint', onAfterPrint)
-    return () => window.removeEventListener('afterprint', onAfterPrint)
-  }, [onFinish])
-
+  // Saving, sharing and printing keep the result open so several versions can be made; Discard ends the session.
   function handleDownload() {
     downloadBlob(result.blob, photoFilename(new Date()))
-    onFinish(savedMessage())
+    onNotify(savedMessage())
   }
 
   async function handleShare() {
     const outcome = await shareBlob(result.blob, photoFilename(new Date()))
-    if (outcome === 'shared') onFinish()
-    else if (outcome === 'downloaded') onFinish(savedMessage())
+    if (outcome === 'downloaded') onNotify(savedMessage())
   }
 
   function handlePrint() {
-    printRequested.current = true
     window.print()
   }
 
@@ -83,7 +71,7 @@ export default function ResultScreen({
               thumbs.length > 1 ? 'max-[379px]:hidden' : ''
             }`}
           >
-            Polaris doesn't keep photos. Choose what to do with this one.
+            Polaris doesn't keep photos. Choose what to do with this one; you can save as many versions as you like before Discard.
           </p>
           <div className="flex flex-col gap-2">
             {thumbs.length > 1 && (
@@ -161,7 +149,7 @@ export default function ResultScreen({
               <ActionButton
                 label="Discard"
                 icon={<TrashIcon />}
-                onClick={() => onFinish()}
+                onClick={() => onDiscard()}
                 tone="danger"
               />
             </div>

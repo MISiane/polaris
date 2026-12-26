@@ -150,6 +150,12 @@ function drawTitle(ctx, spec, theme, title, fontId) {
   const maxWidth = spec.width * 0.86
   const maxSize = Math.round(Math.min(spec.width * 0.075, band.height * 0.5))
   const spacingFor = (size) => Math.round(size * font.spacing)
+  // Older WebViews ignore canvas letterSpacing; skip both the spacing and its centering nudge there.
+  const supportsSpacing = typeof ctx.letterSpacing === 'string'
+  const setFont = (value) => {
+    ctx.font = fontCanvas(font, value)
+    if (supportsSpacing) ctx.letterSpacing = `${spacingFor(value)}px`
+  }
 
   ctx.save()
   ctx.textAlign = 'center'
@@ -157,13 +163,13 @@ function drawTitle(ctx, spec, theme, title, fontId) {
   ctx.fillStyle = theme.ink
   let size = Math.max(16, maxSize)
   for (; size > 14; size -= 2) {
-    ctx.font = fontCanvas(font, size)
-    ctx.letterSpacing = `${spacingFor(size)}px`
+    setFont(size)
     if (ctx.measureText(label).width <= maxWidth) break
   }
-  ctx.font = fontCanvas(font, size)
+  setFont(size)
   // Letter spacing also trails the last glyph; nudge right to keep the word optically centred.
-  ctx.fillText(label, spec.width / 2 + spacingFor(size) / 2, band.top + band.height / 2 + size * 0.04)
+  const nudge = supportsSpacing ? spacingFor(size) / 2 : 0
+  ctx.fillText(label, spec.width / 2 + nudge, band.top + band.height / 2 + size * 0.04)
   ctx.restore()
 }
 

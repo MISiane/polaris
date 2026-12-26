@@ -13,6 +13,7 @@ import {
   STAMP_PAD,
   dateStampArt,
   formatFilmDate,
+  msUntilNextMidnight,
   photoFilename,
 } from '../src/utils/date.js'
 import {
@@ -143,6 +144,24 @@ test('film date and filename formatting', () => {
   const date = new Date(2026, 11, 25, 9, 5, 7)
   assert.equal(formatFilmDate(date), "'26 12 25")
   assert.equal(photoFilename(date), 'polaris-20261225-090507.jpg')
+})
+
+test('the viewfinder date rolls over at the next local midnight', () => {
+  const cases = [
+    new Date(2026, 11, 26, 12, 0, 0),
+    new Date(2026, 11, 31, 23, 59, 59, 500),
+    new Date(2026, 0, 31, 23, 59),
+    new Date(2028, 1, 28, 23, 0),
+  ]
+  for (const now of cases) {
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    const delay = msUntilNextMidnight(now)
+    assert.equal(delay, next.getTime() - now.getTime(), `${now.toISOString()} delay`)
+    assert.ok(delay > 0 && delay <= 25 * 60 * 60 * 1000)
+    assert.equal(formatFilmDate(new Date(now.getTime() + delay)), formatFilmDate(next))
+  }
+  const newYear = new Date(2026, 11, 31, 23, 59, 59, 999)
+  assert.equal(formatFilmDate(new Date(newYear.getTime() + msUntilNextMidnight(newYear))), "'27 01 01")
 })
 
 test('film date imprint is drawn as seven-segment digits', () => {

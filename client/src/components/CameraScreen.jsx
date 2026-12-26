@@ -12,10 +12,10 @@ import {
   TorchIcon,
 } from './Icons.jsx'
 import { useCamera } from '../hooks/useCamera.js'
+import { useToday } from '../hooks/useToday.js'
 import { FILTERS, gradeAt } from '../utils/presets.js'
 import { LAYOUTS, ZOOMS, getLayoutSpec } from '../utils/layouts.js'
 import { captureRaw, developPhoto } from '../utils/compose.js'
-import { formatFilmDate } from '../utils/date.js'
 import { playShutter, playTick } from '../utils/feedback.js'
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -58,7 +58,7 @@ export default function CameraScreen({
   const [shotIndex, setShotIndex] = useState(0)
   const [flash, setFlash] = useState(false)
   const [developing, setDeveloping] = useState(false)
-  const [today] = useState(() => formatFilmDate(new Date()))
+  const today = useToday()
   const runIdRef = useRef(0)
 
   useEffect(
@@ -161,6 +161,7 @@ export default function CameraScreen({
         filterStrength,
         themeId: prefs.themeId,
         title: '',
+        titleFont: null,
         stamp,
         raws,
         dates,

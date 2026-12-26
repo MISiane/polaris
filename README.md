@@ -51,8 +51,10 @@ backend, and Polaris never stores your photos.
   browsers that support it.
 - **Result screen:** Look change, theme/title/font/date-imprint edit, per-photo
   retake on
-  multi-shot layouts, Download/Save, Share, Print, Discard. After any terminal
-  action the photo leaves memory and a fresh session starts.
+  multi-shot layouts, Download/Save, Share, Print, Discard. Saving, sharing and
+  printing keep the result open so you can change the look, theme or title and
+  save as many versions as you like; only Discard (or Android back) leaves the
+  Result and starts a fresh camera session.
 - **Remembers settings:** sound, vibration, last layout, filter and look
   strength, last theme, date-stamp toggle, framing grid and timer length are
   kept in local storage
@@ -76,31 +78,39 @@ over HTTPS. In `client/`:
 - `npm run preview` — serve the production build locally
 - `npm test` — layout geometry (per-layout shot aspect and title band),
   cover-fit/zoom crop, date/filename and seven-segment date stamp geometry,
-  filter presets, look engine and look strength, theme presets, title fonts,
-  preferences validation (including grid, timer, theme and strength)
+  midnight rollover, filter presets, look engine and look strength, theme
+  presets, title fonts, preferences validation (including grid, timer, theme
+  and strength)
 - `npm run lint` — oxlint
 
 ## Notes and limits
 
 - **Download/Save** downloads the image to the phone's `Downloads` folder; a
-  plain web app cannot write directly into the camera roll.
+  plain web app cannot write directly into the camera roll. Download/Save,
+  **Share** and **Print** keep the Result on screen (with a short confirmation
+  toast where useful) so you can edit the look, theme or title and save another
+  version before tapping **Discard**.
 - **Share** opens the Android share sheet, which can save to Photos or send the
-  image to other apps.
-- **Print** opens the system print dialog from a print-only sheet.
+  image to other apps; if file sharing isn't available it falls back to a
+  download.
+- **Print** opens the system print dialog from a print-only sheet. On browsers
+  where the print dialog reports closing immediately (or the print is
+  cancelled), the Result stays open instead of being discarded.
 - Photos are never written to storage. Only small preferences (sound, vibration,
   last layout/filter/look strength/theme, date toggle, framing grid, timer) are
   saved locally.
   Closing the app mid-session loses an unsaved result by design. While the
   Result screen is open, the ungraded shots stay in memory so the look, frame
-  theme and title can be changed; they are dropped when the result is finished
-  or discarded.
+  theme and title can be changed; they are dropped when the result is
+  discarded.
 - The 3×3 framing grid is a viewfinder guide only and is not drawn into photos.
 - Picking a look (including its strength), theme or date-imprint setting on the
   Result screen also remembers it for the next camera shot; the title and font
   apply only to the current photo. The date is stamped at capture time, so a
   retaken shot gets today's date (rendered in seven-segment digits to match the
-  viewfinder). The strength slider applies to every look except Original, and
-  changing look keeps the current strength.
+  viewfinder); the viewfinder date rolls over at local midnight. The strength
+  slider applies to every look except Original, and changing look keeps the
+  current strength.
 - With the timer Off, a multi-shot roll fires each frame after the short "Get
   ready" beat with no countdown. Cancel mid-roll discards the partial roll and
   returns to the camera.
@@ -135,6 +145,6 @@ over HTTPS. In `client/`:
 
 - `client/src/App.jsx` — screen state, toast, install prompt
 - `client/src/components/` — `CameraScreen`, `ResultScreen`, `DateStamp`, `FilterSheet`, `FilterLayers`, `FilterSwatch`, `ThemeSheet`, `ThemeSwatch`, `SettingsSheet`, `ToggleRow`, `Header`, `Icons`
-- `client/src/hooks/` — `useCamera`, `useInstallPrompt`, `usePrefs`, `useBackGuard`, `useWakeLock`, `useFullscreen`
+- `client/src/hooks/` — `useCamera`, `useInstallPrompt`, `usePrefs`, `useBackGuard`, `useWakeLock`, `useFullscreen`, `useToday`
 - `client/src/utils/` — `layouts`, `presets`, `filterLayers`, `themes`, `compose`, `date`, `share`, `prefs`, `feedback`
 - `client/tests/polaris.test.js` — unit checks for the pure helpers
