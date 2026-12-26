@@ -1,5 +1,6 @@
 import { LAYOUTS } from './layouts.js'
 import { FILTERS } from './presets.js'
+import { DEFAULT_THEME_ID, THEMES } from './themes.js'
 
 export const PREFS_KEY = 'polaris:prefs:v1'
 
@@ -14,6 +15,7 @@ export const DEFAULT_PREFS = {
   stamp: true,
   grid: false,
   timer: 3,
+  themeId: DEFAULT_THEME_ID,
 }
 
 // Keeps only known preference keys with the right types, so stored junk can never break the UI.
@@ -31,6 +33,9 @@ export function sanitizePrefs(value) {
     stamp: typeof source.stamp === 'boolean' ? source.stamp : DEFAULT_PREFS.stamp,
     grid: typeof source.grid === 'boolean' ? source.grid : DEFAULT_PREFS.grid,
     timer: TIMER_OPTIONS.includes(source.timer) ? source.timer : DEFAULT_PREFS.timer,
+    themeId: THEMES.some((item) => item.id === source.themeId)
+      ? source.themeId
+      : DEFAULT_PREFS.themeId,
   }
 }
 

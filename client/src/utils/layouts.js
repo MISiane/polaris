@@ -1,7 +1,3 @@
-export const SHOT_W = 1080
-export const SHOT_H = 1440
-export const FRAME_COLOR = '#fcfbf7'
-
 export const LAYOUTS = [
   { id: 'single', label: 'Single', shots: 1 },
   { id: 'polaroid', label: 'Polaroid', shots: 1 },
@@ -10,50 +6,57 @@ export const LAYOUTS = [
   { id: 'grid4', label: 'Grid 4', shots: 4 },
 ]
 
-const CELL_W = 720
-const CELL_H = 960
-const STRIP_GAP = 26
-const STRIP_X = 44
-const STRIP_TOP = 60
+const STRIP = { w: 720, h: 480, gap: 20, side: 44, top: 44, footer: 120 }
+const GRID = { w: 720, h: 1080, gap: 26, side: 44, top: 44, footer: 132 }
 
 function stripCells(count) {
   return Array.from({ length: count }, (_, i) => ({
-    x: STRIP_X,
-    y: STRIP_TOP + i * (CELL_H + STRIP_GAP),
-    w: CELL_W,
-    h: CELL_H,
+    x: STRIP.side,
+    y: STRIP.top + i * (STRIP.h + STRIP.gap),
+    w: STRIP.w,
+    h: STRIP.h,
   }))
 }
 
+function stripSpec(count, shotW, shotH) {
+  return {
+    shotW,
+    shotH,
+    width: STRIP.side * 2 + STRIP.w,
+    height: STRIP.top + count * STRIP.h + (count - 1) * STRIP.gap + STRIP.footer,
+    cells: stripCells(count),
+  }
+}
+
+// Each layout has its own shot aspect (strips are 3:2 landscape, Grid 4 is 2:3 portrait)
+// and a blank footer band below the cells where the title is drawn.
 const SPECS = {
   single: {
+    shotW: 1080,
+    shotH: 1440,
     width: 1176,
-    height: 1536,
+    height: 48 + 1440 + 120,
     cells: [{ x: 48, y: 48, w: 1080, h: 1440 }],
   },
   polaroid: {
+    shotW: 1080,
+    shotH: 1440,
     width: 1208,
     height: 1744,
     cells: [{ x: 64, y: 64, w: 1080, h: 1440 }],
   },
-  strip3: {
-    width: 808,
-    height: 3064,
-    cells: stripCells(3),
-  },
-  strip4: {
-    width: 808,
-    height: 4050,
-    cells: stripCells(4),
-  },
+  strip3: stripSpec(3, 1440, 960),
+  strip4: stripSpec(4, 1440, 960),
   grid4: {
-    width: 1554,
-    height: 2034,
+    shotW: 960,
+    shotH: 1440,
+    width: GRID.side * 2 + GRID.w * 2 + GRID.gap,
+    height: GRID.top + GRID.h * 2 + GRID.gap + GRID.footer,
     cells: Array.from({ length: 4 }, (_, i) => ({
-      x: STRIP_X + (i % 2) * (CELL_W + STRIP_GAP),
-      y: STRIP_X + Math.floor(i / 2) * (CELL_H + STRIP_GAP),
-      w: CELL_W,
-      h: CELL_H,
+      x: GRID.side + (i % 2) * (GRID.w + GRID.gap),
+      y: GRID.top + Math.floor(i / 2) * (GRID.h + GRID.gap),
+      w: GRID.w,
+      h: GRID.h,
     })),
   },
 }
@@ -62,6 +65,12 @@ export function getLayoutSpec(id) {
   const spec = SPECS[id]
   if (!spec) throw new Error(`Unknown layout: ${id}`)
   return { id, ...spec, shots: spec.cells.length }
+}
+
+// Blank area under the lowest photo cell, reserved for the optional title.
+export function titleBand(spec) {
+  const top = Math.max(...spec.cells.map((cell) => cell.y + cell.h))
+  return { top, height: spec.height - top }
 }
 
 export const ZOOMS = [1, 2, 5]

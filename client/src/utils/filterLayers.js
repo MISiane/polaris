@@ -1,4 +1,5 @@
-import { SHOT_W } from './layouts.js'
+// Look layers are authored against a 1080px-wide output; preview and canvas scale from this base.
+const LAYER_BASE_W = 1080
 
 // Blend modes supported by both CSS mix-blend-mode and canvas globalCompositeOperation.
 export const BLEND_MODES = ['screen', 'multiply', 'overlay', 'soft-light']
@@ -15,12 +16,12 @@ export function radialLayerCss(layer) {
 
 // Grain tile size relative to the frame width, so preview and 1080px output grain match.
 export function grainSizeCss() {
-  return `${Number(((GRAIN_TILE / SHOT_W) * 100).toFixed(4))}cqw`
+  return `${Number(((GRAIN_TILE / LAYER_BASE_W) * 100).toFixed(4))}cqw`
 }
 
 // Scanline sizes are authored in output pixels at 1080 width and scaled with the frame.
 export function scanlineLayerCss(layer) {
-  const unit = 100 / SHOT_W
+  const unit = 100 / LAYER_BASE_W
   const line = `${Number((layer.thickness * unit).toFixed(4))}cqw`
   const period = `${Number((layer.period * unit).toFixed(4))}cqw`
   return `repeating-linear-gradient(to bottom, ${layer.color} 0 ${line}, transparent ${line} ${period})`

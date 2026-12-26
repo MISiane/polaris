@@ -62,6 +62,7 @@ export default function CameraScreen({
   )
 
   const layout = LAYOUTS.find((item) => item.id === layoutId) ?? LAYOUTS[0]
+  const spec = getLayoutSpec(layoutId)
   const filter = FILTERS.find((item) => item.id === filterId) ?? FILTERS[0]
   const canShoot = ready && !busy
 
@@ -91,7 +92,6 @@ export default function CameraScreen({
     if (!video) return
 
     const runId = ++runIdRef.current
-    const spec = getLayoutSpec(layoutId)
     const raws = []
     const dates = []
     setBusy(true)
@@ -111,7 +111,7 @@ export default function CameraScreen({
         setCountdown(null)
         setFlash(true)
         playShutter(prefs)
-        raws.push(captureRaw(video, { mirror, zoom }))
+        raws.push(captureRaw(video, { mirror, zoom, width: spec.shotW, height: spec.shotH }))
         dates.push(new Date())
         await wait(FLASH_MS)
         if (runIdRef.current !== runId) return
@@ -125,7 +125,7 @@ export default function CameraScreen({
 
       setDeveloping(true)
       const [{ canvas, blob }] = await Promise.all([
-        developPhoto({ raws, dates, filter, stamp, layoutId }),
+        developPhoto({ raws, dates, filter, stamp, layoutId, themeId: prefs.themeId }),
         wait(DEVELOP_MS),
       ])
       if (runIdRef.current !== runId) return
@@ -137,6 +137,8 @@ export default function CameraScreen({
         height: canvas.height,
         layoutId,
         filterId: filter.id,
+        themeId: prefs.themeId,
+        title: '',
         stamp,
         raws,
         dates,
@@ -165,7 +167,14 @@ export default function CameraScreen({
 
       <main className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] wide:grid wide:max-w-[920px] wide:grid-cols-[minmax(0,1fr)_300px] wide:items-center wide:gap-6 wide:px-6">
         <section className="flex min-h-0 flex-1 items-center justify-center wide:h-full">
-          <div className="relative aspect-[3/4] w-[min(100%,calc((100dvh_-_278px)*0.75))] max-w-[520px] overflow-hidden rounded-[26px] bg-[#12110f] shadow-[0_18px_40px_-18px_rgba(27,25,22,0.45)] [container-type:inline-size] wide:w-[min(100%,calc((100dvh_-_84px)*0.75))]">
+          {/* The viewfinder takes the layout's shot aspect so framing matches what gets captured. */}
+          <div
+            style={{
+              aspectRatio: `${spec.shotW} / ${spec.shotH}`,
+              '--shot-aspect': spec.shotW / spec.shotH,
+            }}
+            className="relative w-[min(100%,calc((100dvh_-_278px)*var(--shot-aspect)))] max-w-[520px] overflow-hidden rounded-[26px] bg-[#12110f] shadow-[0_18px_40px_-18px_rgba(27,25,22,0.45)] [container-type:inline-size] wide:w-[min(100%,calc((100dvh_-_84px)*var(--shot-aspect)))]"
+          >
             <video
               ref={videoRef}
               className="absolute inset-0 h-full w-full object-cover"

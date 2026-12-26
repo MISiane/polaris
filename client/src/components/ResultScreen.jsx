@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import Header from './Header.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
+import ThemeSwatch from './ThemeSwatch.jsx'
 import { ChevronDownIcon, DownloadIcon, PrintIcon, ShareIcon, TrashIcon } from './Icons.jsx'
 import { FILTERS } from '../utils/presets.js'
+import { getTheme } from '../utils/themes.js'
 import { downloadBlob, shareBlob } from '../utils/share.js'
 import { photoFilename } from '../utils/date.js'
 
@@ -10,11 +12,13 @@ export default function ResultScreen({
   result,
   onFinish,
   onOpenFilters,
-  filterId,
+  onOpenTheme,
   busy = false,
 }) {
   const printRequested = useRef(false)
-  const filter = FILTERS.find((item) => item.id === filterId) ?? FILTERS[0]
+  const filter = FILTERS.find((item) => item.id === result.filterId) ?? FILTERS[0]
+  const theme = getTheme(result.themeId)
+  const title = (result.title ?? '').trim()
 
   useEffect(() => () => URL.revokeObjectURL(result.url), [result.url])
 
@@ -62,16 +66,16 @@ export default function ResultScreen({
           />
           {busy && (
             <span className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-ink/80 px-3.5 py-1.5 text-[12px] font-semibold text-paper">
-              Applying look…
+              Updating photo…
             </span>
           )}
         </div>
 
         <div className="wide:flex wide:h-full wide:flex-col wide:justify-center">
-          <p className="mx-auto mt-2 mb-3 max-w-[34ch] text-center text-[13px] leading-relaxed text-ink-soft wide:mb-5">
+          <p className="mx-auto mt-2 mb-2.5 max-w-[34ch] text-center text-[13px] leading-relaxed text-ink-soft wide:mb-5">
             Polaris doesn't keep photos. Choose what to do with this one.
           </p>
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             <button
               type="button"
               onClick={onOpenFilters}
@@ -86,7 +90,26 @@ export default function ResultScreen({
               <span className="text-[11px] font-semibold tracking-[0.12em] text-ink-soft uppercase">
                 Change
               </span>
-              <ChevronDownIcon className="h-4 w-4 text-ink-soft" />
+              <ChevronDownIcon className="h-4 w-4 shrink-0 text-ink-soft" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenTheme}
+              aria-haspopup="dialog"
+              aria-label={`Change theme and title (theme ${theme.label}${title ? `, title ${title}` : ', no title'})`}
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-full border border-line bg-card px-3.5 text-left transition active:scale-[0.98]"
+            >
+              <ThemeSwatch theme={theme} className="h-7 w-7" />
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] text-ink-soft">
+                <span className="shrink-0">
+                  Theme <span className="font-semibold text-ink">{theme.label}</span>
+                </span>
+                {title && <span className="truncate">· {title}</span>}
+              </span>
+              <span className="shrink-0 text-[11px] font-semibold tracking-[0.12em] text-ink-soft uppercase">
+                {title ? 'Edit' : 'Add title'}
+              </span>
+              <ChevronDownIcon className="h-4 w-4 shrink-0 text-ink-soft" />
             </button>
             <button
               type="button"

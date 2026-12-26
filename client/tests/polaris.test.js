@@ -1,13 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  FRAME_COLOR,
   LAYOUTS,
-  SHOT_H,
-  SHOT_W,
   ZOOMS,
   coverRect,
   getLayoutSpec,
+  titleBand,
   zoomRect,
 } from '../src/utils/layouts.js'
 import { formatFilmDate, photoFilename } from '../src/utils/date.js'
@@ -18,7 +16,12 @@ import {
   scanlineLayerCss,
 } from '../src/utils/filterLayers.js'
 import { FILTERS } from '../src/utils/presets.js'
+import { DEFAULT_THEME_ID, THEMES, TITLE_MAX, getTheme } from '../src/utils/themes.js'
 import { DEFAULT_PREFS, TIMER_OPTIONS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
+
+const SINGLE = getLayoutSpec('single')
+const STRIP = getLayoutSpec('strip3')
+const GRID = getLayoutSpec('grid4')
 
 test('every layout has the right number of in-bounds, non-overlapping cells', () => {
   for (const layout of LAYOUTS) {
@@ -43,18 +46,58 @@ test('every layout has the right number of in-bounds, non-overlapping cells', ()
   assert.throws(() => getLayoutSpec('nope'))
 })
 
+test('every layout shoots at its cell aspect, with a footer band reserved for the title', () => {
+  for (const layout of LAYOUTS) {
+    const spec = getLayoutSpec(layout.id)
+    assert.ok(spec.shotW > 0 && spec.shotH > 0, `${layout.id} shot size`)
+    for (const cell of spec.cells) {
+      // Cells must match the captured shot aspect so no photo is squashed when laid out.
+      assert.ok(Math.abs(cell.w / cell.h - spec.shotW / spec.shotH) < 1e-9, `${layout.id} cell aspect`)
+    }
+    const band = titleBand(spec)
+    assert.ok(band.top >= Math.max(...spec.cells.map((c) => c.y + c.h)), `${layout.id} band below cells`)
+    assert.ok(band.height >= 100 && band.top + band.height === spec.height, `${layout.id} footer band`)
+    assert.ok(
+      Math.min(spec.width * 0.075, band.height * 0.5) >= 24,
+      `${layout.id} title band fits a readable title`,
+    )
+  }
+  // Strips use landscape shots, Single/Polaroid and Grid 4 use portrait shots.
+  assert.ok(STRIP.shotW > STRIP.shotH && getLayoutSpec('strip4').shotW > getLayoutSpec('strip4').shotH)
+  assert.ok(GRID.shotW < GRID.shotH && SINGLE.shotW < SINGLE.shotH)
+})
+
 test('coverRect crops the source to the target aspect without distortion', () => {
-  const landscape = coverRect(1920, 1080, SHOT_W, SHOT_H)
-  assert.ok(Math.abs(landscape.sw / landscape.sh - SHOT_W / SHOT_H) < 1e-9)
-  assert.equal(landscape.sh, 1080)
-  assert.ok(landscape.sx > 0 && landscape.sy === 0)
+  for (const spec of [SINGLE, STRIP, GRID]) {
+    const aspect = spec.shotW / spec.shotH
+    const landscape = coverRect(1920, 1080, spec.shotW, spec.shotH)
+    assert.ok(Math.abs(landscape.sw / landscape.sh - aspect) < 1e-9, `${spec.id} landscape aspect`)
+    assert.equal(landscape.sh, 1080)
+    assert.ok(landscape.sx > 0 && landscape.sy === 0)
 
-  const portrait = coverRect(1080, 1920, SHOT_W, SHOT_H)
-  assert.ok(Math.abs(portrait.sw / portrait.sh - SHOT_W / SHOT_H) < 1e-9)
-  assert.equal(portrait.sw, 1080)
-  assert.ok(portrait.sy > 0 && portrait.sx === 0)
-
+    const portrait = coverRect(1080, 1920, spec.shotW, spec.shotH)
+    assert.ok(Math.abs(portrait.sw / portrait.sh - aspect) < 1e-9, `${spec.id} portrait aspect`)
+    assert.equal(portrait.sw, 1080)
+    assert.ok(portrait.sy > 0 && portrait.sx === 0)
+  }
   assert.deepEqual(coverRect(0, 0, 1, 1), { sx: 0, sy: 0, sw: 0, sh: 0 })
+})
+
+test('themes are well formed and unknown ids fall back to the default', () => {
+  assert.equal(DEFAULT_THEME_ID, 'paper')
+  assert.equal(THEMES.length, 6)
+  assert.equal(new Set(THEMES.map((theme) => theme.id)).size, THEMES.length)
+  assert.equal(new Set(THEMES.map((theme) => theme.label)).size, THEMES.length)
+  for (const theme of THEMES) {
+    assert.ok(theme.id && theme.label, 'theme basics')
+    for (const key of ['from', 'to', 'ink']) {
+      assert.match(theme[key], /^#[0-9a-f]{6}$/i, `${theme.id} ${key} hex colour`)
+    }
+    assert.ok(['serif', 'display'].includes(theme.style), `${theme.id} title style`)
+  }
+  assert.equal(getTheme('missing').id, DEFAULT_THEME_ID)
+  assert.equal(getTheme('noir').id, 'noir')
+  assert.equal(TITLE_MAX, 32)
 })
 
 test('film date and filename formatting', () => {
@@ -65,25 +108,32 @@ test('film date and filename formatting', () => {
 
 test('zoomRect centre-crops the source for 1x, 2x and 5x', () => {
   assert.deepEqual(ZOOMS, [1, 2, 5])
-  const base = coverRect(1920, 1080, SHOT_W, SHOT_H)
+  const base = coverRect(1920, 1080, SINGLE.shotW, SINGLE.shotH)
   assert.deepEqual(zoomRect(base, 1), base)
 
-  for (const z of [2, 5]) {
-    const zoomed = zoomRect(base, z)
-    assert.ok(Math.abs(zoomed.sw - base.sw / z) < 1e-9, `${z}x width`)
-    assert.ok(Math.abs(zoomed.sh - base.sh / z) < 1e-9, `${z}x height`)
-    assert.ok(
-      Math.abs(zoomed.sx + zoomed.sw / 2 - (base.sx + base.sw / 2)) < 1e-9,
-      `${z}x stays centred horizontally`,
-    )
-    assert.ok(
-      Math.abs(zoomed.sy + zoomed.sh / 2 - (base.sy + base.sh / 2)) < 1e-9,
-      `${z}x stays centred vertically`,
-    )
-    assert.ok(Math.abs(zoomed.sw / zoomed.sh - SHOT_W / SHOT_H) < 1e-9, `${z}x keeps 3:4`)
-    assert.ok(zoomed.sx >= base.sx && zoomed.sy >= base.sy)
-    assert.ok(zoomed.sx + zoomed.sw <= base.sx + base.sw + 1e-9)
-    assert.ok(zoomed.sy + zoomed.sh <= base.sy + base.sh + 1e-9)
+  for (const spec of [SINGLE, STRIP, GRID]) {
+    const rect = coverRect(1920, 1080, spec.shotW, spec.shotH)
+    assert.deepEqual(zoomRect(rect, 1), rect)
+    for (const z of [2, 5]) {
+      const zoomed = zoomRect(rect, z)
+      assert.ok(Math.abs(zoomed.sw - rect.sw / z) < 1e-9, `${spec.id} ${z}x width`)
+      assert.ok(Math.abs(zoomed.sh - rect.sh / z) < 1e-9, `${spec.id} ${z}x height`)
+      assert.ok(
+        Math.abs(zoomed.sx + zoomed.sw / 2 - (rect.sx + rect.sw / 2)) < 1e-9,
+        `${spec.id} ${z}x stays centred horizontally`,
+      )
+      assert.ok(
+        Math.abs(zoomed.sy + zoomed.sh / 2 - (rect.sy + rect.sh / 2)) < 1e-9,
+        `${spec.id} ${z}x stays centred vertically`,
+      )
+      assert.ok(
+        Math.abs(zoomed.sw / zoomed.sh - spec.shotW / spec.shotH) < 1e-9,
+        `${spec.id} ${z}x keeps shot aspect`,
+      )
+      assert.ok(zoomed.sx >= rect.sx && zoomed.sy >= rect.sy)
+      assert.ok(zoomed.sx + zoomed.sw <= rect.sx + rect.sw + 1e-9)
+      assert.ok(zoomed.sy + zoomed.sh <= rect.sy + rect.sh + 1e-9)
+    }
   }
 
   for (const bad of [0, -2, NaN, undefined, '2']) {
@@ -93,14 +143,13 @@ test('zoomRect centre-crops the source for 1x, 2x and 5x', () => {
   assert.deepEqual(zoomRect(empty, 2), empty)
 })
 
-test('twelve filter looks are well formed, original unfiltered, warm paper frame', () => {
+test('twelve filter looks are well formed and original is unfiltered', () => {
   assert.equal(FILTERS.length, 12)
   assert.equal(FILTERS[0].id, 'original')
   assert.equal(FILTERS[0].grade, 'none')
   assert.deepEqual(FILTERS[0].layers, [])
   assert.equal(new Set(FILTERS.map((filter) => filter.id)).size, FILTERS.length)
   assert.equal(new Set(FILTERS.map((filter) => filter.label)).size, FILTERS.length)
-  assert.equal(FRAME_COLOR, '#fcfbf7')
 
   for (const filter of FILTERS) {
     assert.ok(filter.id && filter.label && filter.grade, `${filter.id} basics`)
@@ -183,6 +232,12 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
   assert.equal(sanitizePrefs({ timer: 10 }).timer, 10)
   assert.equal(sanitizePrefs({ timer: '5' }).timer, 3)
 
+  // Theme id: only known themes are kept, anything else falls back to the default.
+  assert.equal(DEFAULT_PREFS.themeId, DEFAULT_THEME_ID)
+  assert.equal(sanitizePrefs({ themeId: 'noir' }).themeId, 'noir')
+  assert.equal(sanitizePrefs({ themeId: 'neon' }).themeId, DEFAULT_THEME_ID)
+  assert.equal(sanitizePrefs({ themeId: 7 }).themeId, DEFAULT_THEME_ID)
+
   const store = new Map()
   const storage = {
     getItem: (key) => store.get(key) ?? null,
@@ -197,6 +252,7 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
       stamp: false,
       grid: true,
       timer: 5,
+      themeId: 'noir',
       junk: true,
     },
     storage,
@@ -209,6 +265,7 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
     stamp: false,
     grid: true,
     timer: 5,
+    themeId: 'noir',
   })
   assert.equal(JSON.parse(store.values().next().value).junk, undefined, 'unknown keys not stored')
   assert.deepEqual(loadPrefs({ getItem: () => '{broken' }), DEFAULT_PREFS)

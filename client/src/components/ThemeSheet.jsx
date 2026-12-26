@@ -1,0 +1,104 @@
+import { useEffect, useRef } from 'react'
+import { CloseIcon } from './Icons.jsx'
+import ThemeSwatch from './ThemeSwatch.jsx'
+import { THEMES, TITLE_MAX } from '../utils/themes.js'
+
+export default function ThemeSheet({ open, onClose, themeId, title, onThemeChange, onTitleChange }) {
+  const closeRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    closeRef.current?.focus()
+    const onKey = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+      {/* Lighter than Settings so the photo stays readable while trying themes. */}
+      <button
+        type="button"
+        aria-label="Close theme"
+        tabIndex={-1}
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-ink/20"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Theme"
+        className="animate-sheet-up relative max-h-[calc(100dvh_-_0.75rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[28px] bg-paper px-5 pt-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(27,25,22,0.18)] sm:rounded-[28px] sm:px-6 sm:pt-4 sm:pb-5 sm:shadow-[0_24px_60px_rgba(27,25,22,0.25)]"
+      >
+        <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-line sm:hidden" />
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-[22px] font-semibold tracking-tight sm:text-[24px]">
+            Theme
+          </h2>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close theme"
+            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-ink transition active:scale-95"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2 select-none sm:grid-cols-6">
+          {THEMES.map((theme) => {
+            const active = theme.id === themeId
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onThemeChange(theme.id)}
+                className="flex min-w-0 flex-col items-center gap-1 rounded-2xl px-0.5 py-0.5 transition active:scale-95"
+              >
+                <ThemeSwatch
+                  theme={theme}
+                  className={`h-11 w-11 ${
+                    active
+                      ? 'ring-2 ring-ink ring-offset-2 ring-offset-paper'
+                      : 'ring-1 ring-black/10'
+                  }`}
+                />
+                <span
+                  className={`max-w-full text-center text-[11.5px] leading-[1.15] ${
+                    active ? 'font-bold text-ink' : 'font-medium text-ink-soft'
+                  }`}
+                >
+                  {theme.label}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <label
+          htmlFor="photo-title"
+          className="mt-3 block text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase"
+        >
+          Title below photo
+        </label>
+        <input
+          id="photo-title"
+          type="text"
+          value={title}
+          maxLength={TITLE_MAX}
+          onChange={(event) => onTitleChange(event.target.value)}
+          placeholder="Optional — leave empty for none"
+          autoComplete="off"
+          enterKeyHint="done"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-[15px] text-ink placeholder:text-ink-soft/70 focus:border-ink focus:outline-none"
+        />
+      </div>
+    </div>
+  )
+}
