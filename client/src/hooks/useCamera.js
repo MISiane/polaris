@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+// Keep the camera stream near 5 MP. Asking for 4K made preview start and track badly on phones,
+// while ~2560x1920 still leaves enough source pixels for the 2x/5x crop. The caps also stop
+// phones that leap from 1080p to a 4K mode from picking 4K again.
+const VIDEO_CONSTRAINTS = {
+  width: { ideal: 2560, max: 2688 },
+  height: { ideal: 1920, max: 2016 },
+}
+
 function describeError(err) {
   if (!window.isSecureContext) {
     return 'The camera needs a secure connection. Open Polaris over HTTPS and try again.'
@@ -43,8 +51,7 @@ export function useCamera() {
           audio: false,
           video: {
             facingMode: { ideal: facing },
-            width: { ideal: 3840 },
-            height: { ideal: 2880 },
+            ...VIDEO_CONSTRAINTS,
           },
         })
         if (cancelled) {

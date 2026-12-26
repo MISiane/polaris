@@ -52,10 +52,10 @@ over HTTPS. In `client/`:
 - Photos are never written to storage. Only small preferences (sound, vibration,
   last layout/filter, date toggle) are saved locally. Closing the app mid-session
   loses an unsaved result by design.
-- **Zoom is software crop**, not the phone's optical/hardware zoom. Its
-  sharpness at 5× depends on the camera stream the phone grants; if 4K is not
-  offered, 5× is an upscaled crop. Camera start-up may be a little slower on
-  phones that negotiate the higher-resolution request.
+- **Zoom is software crop**, not the phone's optical/hardware zoom. The stream
+  is requested near 2560×1920 (capped around 5 MP to keep camera start and
+  preview light). Its 5× sharpness depends on the camera mode the phone grants;
+  on a phone that only offers 1080p, 5× is an upscaled crop.
 - Filter preview and captured photo use the same grade and layers, but preview
   blends happen in CSS while the photo is composited on canvas, so subtle
   grain/blend differences are expected. Film date imprint is always drawn on
