@@ -3,7 +3,15 @@ import { CloseIcon, DownloadIcon } from './Icons.jsx'
 import ToggleRow from './ToggleRow.jsx'
 import { TIMER_OPTIONS } from '../utils/prefs.js'
 
-export default function SettingsSheet({ open, onClose, install, prefs, onUpdatePrefs }) {
+export default function SettingsSheet({
+  open,
+  onClose,
+  install,
+  prefs,
+  onUpdatePrefs,
+  fullscreen,
+  keepAwake = false,
+}) {
   const closeRef = useRef(null)
 
   useEffect(() => {
@@ -89,6 +97,28 @@ export default function SettingsSheet({ open, onClose, install, prefs, onUpdateP
             <TimerRow value={prefs.timer} onChange={(timer) => onUpdatePrefs({ timer })} />
           </div>
         </section>
+
+        {(fullscreen.supported || keepAwake) && (
+          <section className="mt-5 border-t border-line pt-5">
+            <h3 className="text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase">
+              Display
+            </h3>
+            <div className="mt-1.5 -mx-1">
+              {fullscreen.supported && (
+                <ToggleRow
+                  label="Fullscreen"
+                  checked={fullscreen.active}
+                  onChange={fullscreen.toggle}
+                />
+              )}
+              {keepAwake && (
+                <p className="px-1 pt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                  Polaris keeps the screen awake while it is open.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className="mt-5 border-t border-line pt-5">
           <h3 className="text-[11px] font-semibold tracking-[0.16em] text-ink-soft uppercase">

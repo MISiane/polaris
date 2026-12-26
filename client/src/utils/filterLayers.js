@@ -1,3 +1,5 @@
+import { clampStrength } from './presets.js'
+
 // Look layers are authored against a 1080px-wide output; preview and canvas scale from this base.
 const LAYER_BASE_W = 1080
 
@@ -57,12 +59,15 @@ export function getGrainTile() {
 }
 
 // Bakes the look's layers over an already graded canvas (preview uses the same definitions).
-export function drawFilterLayers(ctx, layers, w, h) {
-  if (!layers?.length) return
+// `strength` fades every layer toward invisible; 1 is the authored look.
+export function drawFilterLayers(ctx, layers, w, h, strength = 1) {
+  const s = clampStrength(strength)
+  if (!layers?.length || s <= 0) return
   for (const layer of layers) {
     ctx.save()
     ctx.globalCompositeOperation = layer.blend
     if (layer.type === 'radial') {
+      ctx.globalAlpha = s
       ctx.translate(layer.at[0] * w, layer.at[1] * h)
       ctx.scale(layer.r[0] * w, layer.r[1] * h)
       const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
@@ -71,11 +76,11 @@ export function drawFilterLayers(ctx, layers, w, h) {
       // Unit-space rect large enough to reach every canvas edge from any preset's centre/radius.
       ctx.fillRect(-4, -4, 9, 9)
     } else if (layer.type === 'grain') {
-      ctx.globalAlpha = layer.opacity
+      ctx.globalAlpha = layer.opacity * s
       ctx.fillStyle = ctx.createPattern(getGrainTile().canvas, 'repeat')
       ctx.fillRect(0, 0, w, h)
     } else if (layer.type === 'scanlines') {
-      ctx.globalAlpha = layer.opacity
+      ctx.globalAlpha = layer.opacity * s
       ctx.fillStyle = layer.color
       for (let y = 0; y < h; y += layer.period) {
         ctx.fillRect(0, y, w, Math.min(layer.thickness, h - y))

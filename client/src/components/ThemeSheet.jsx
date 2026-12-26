@@ -64,7 +64,7 @@ export default function ThemeSheet({
           </button>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2 select-none sm:grid-cols-6">
+        <div className="mt-3 grid grid-cols-4 gap-x-2 gap-y-2 select-none">
           {THEMES.map((theme) => {
             const active = theme.id === themeId
             return (

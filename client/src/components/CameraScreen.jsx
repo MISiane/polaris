@@ -12,7 +12,7 @@ import {
   TorchIcon,
 } from './Icons.jsx'
 import { useCamera } from '../hooks/useCamera.js'
-import { FILTERS } from '../utils/presets.js'
+import { FILTERS, gradeAt } from '../utils/presets.js'
 import { LAYOUTS, ZOOMS, getLayoutSpec } from '../utils/layouts.js'
 import { captureRaw, developPhoto } from '../utils/compose.js'
 import { formatFilmDate } from '../utils/date.js'
@@ -21,7 +21,7 @@ import { playShutter, playTick } from '../utils/feedback.js'
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const COUNT_MS = 1000
 const FLASH_MS = 200
-const POSE_GAP_MS = 1200
+const POSE_GAP_MS = 1600
 const DEVELOP_MS = 450
 
 export default function CameraScreen({
@@ -47,13 +47,14 @@ export default function CameraScreen({
     toggleTorch,
   } = useCamera()
 
-  const { filterId, grid, timer } = prefs
+  const { filterId, filterStrength, grid, timer } = prefs
   // While retaking one photo, the layout and date stamp stay locked to the result being edited.
   const layoutId = retake?.layoutId ?? prefs.layoutId
   const stamp = retake?.stamp ?? prefs.stamp
   const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
   const [countdown, setCountdown] = useState(null)
+  const [poseCue, setPoseCue] = useState(null)
   const [shotIndex, setShotIndex] = useState(0)
   const [flash, setFlash] = useState(false)
   const [developing, setDeveloping] = useState(false)
@@ -87,6 +88,7 @@ export default function CameraScreen({
     runIdRef.current += 1
     setBusy(false)
     setCountdown(null)
+    setPoseCue(null)
     setShotIndex(0)
     setFlash(false)
     setDeveloping(false)
@@ -125,8 +127,11 @@ export default function CameraScreen({
         setFlash(false)
 
         if (i < shotCount - 1) {
+          // A visible beat between frames so the roll never fires as a surprise burst.
+          setPoseCue({ next: i + 2, total: shotCount })
           await wait(POSE_GAP_MS)
           if (runIdRef.current !== runId) return
+          setPoseCue(null)
         }
       }
 
@@ -141,7 +146,7 @@ export default function CameraScreen({
 
       setDeveloping(true)
       const [{ canvas, blob }] = await Promise.all([
-        developPhoto({ raws, dates, filter, stamp, layoutId, themeId: prefs.themeId }),
+        developPhoto({ raws, dates, filter, filterStrength, stamp, layoutId, themeId: prefs.themeId }),
         wait(DEVELOP_MS),
       ])
       if (runIdRef.current !== runId) return
@@ -153,6 +158,7 @@ export default function CameraScreen({
         height: canvas.height,
         layoutId,
         filterId: filter.id,
+        filterStrength,
         themeId: prefs.themeId,
         title: '',
         stamp,
@@ -206,7 +212,7 @@ export default function CameraScreen({
               ref={videoRef}
               className="absolute inset-0 h-full w-full object-cover"
               style={{
-                filter: filter.grade,
+                filter: gradeAt(filter.grade, filterStrength),
                 transform: `scale(${mirror ? -zoom : zoom}, ${zoom})`,
                 transition: 'transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)',
               }}
@@ -216,7 +222,9 @@ export default function CameraScreen({
               aria-label="Camera preview"
             />
 
-            {ready && !error && <FilterLayers layers={filter.layers} />}
+            {ready && !error && (
+              <FilterLayers layers={filter.layers} strength={filterStrength} />
+            )}
 
             {grid && ready && !error && (
               <div
@@ -340,6 +348,19 @@ export default function CameraScreen({
                 >
                   {countdown}
                 </span>
+              </div>
+            )}
+
+            {poseCue && !countdown && (
+              <div className="pointer-events-none absolute inset-0 grid place-items-center">
+                <div className="animate-fade-in flex flex-col items-center gap-1.5">
+                  <span className="font-serif text-[clamp(22px,6cqw,30px)] leading-none text-paper italic [text-shadow:0_4px_24px_rgba(0,0,0,0.55)]">
+                    Get ready
+                  </span>
+                  <span className="text-[11px] font-semibold tracking-[0.14em] text-paper/85 uppercase [text-shadow:0_2px_10px_rgba(0,0,0,0.6)]">
+                    Photo {poseCue.next} of {poseCue.total}
+                  </span>
+                </div>
               </div>
             )}
 

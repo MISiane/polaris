@@ -1,5 +1,6 @@
 import { STAMP_HEIGHT, STAMP_PAD, dateStampArt, formatFilmDate } from './date.js'
 import { drawFilterLayers } from './filterLayers.js'
+import { gradeAt } from './presets.js'
 import {
   coverRect,
   getLayoutSpec,
@@ -37,8 +38,11 @@ export function captureRaw(video, { mirror = false, zoom = 1, width = 1080, heig
   return canvas
 }
 
-// Bakes a look (grade + frame-space layers) and the date stamp over a raw shot.
-export function applyLook(raw, { filter = NO_FILTER, stamp = true, date = new Date() } = {}) {
+// Bakes a look (grade + frame-space layers, faded by `strength`) and the date stamp over a raw shot.
+export function applyLook(
+  raw,
+  { filter = NO_FILTER, stamp = true, date = new Date(), strength = 1 } = {},
+) {
   const width = raw.width
   const height = raw.height
   const canvas = document.createElement('canvas')
@@ -49,12 +53,12 @@ export function applyLook(raw, { filter = NO_FILTER, stamp = true, date = new Da
   ctx.fillRect(0, 0, width, height)
 
   ctx.save()
-  ctx.filter = filter.grade
+  ctx.filter = gradeAt(filter.grade, strength)
   ctx.drawImage(raw, 0, 0)
   ctx.restore()
 
   // Light layers stay in frame space (not mirrored) and sit below the date stamp.
-  drawFilterLayers(ctx, filter.layers, width, height)
+  drawFilterLayers(ctx, filter.layers, width, height, strength)
   if (stamp) drawFilmDate(ctx, width, height, date)
   return canvas
 }
@@ -65,6 +69,7 @@ export async function developPhoto({
   raws,
   dates,
   filter,
+  filterStrength = 1,
   stamp,
   layoutId,
   themeId = DEFAULT_THEME_ID,
@@ -72,7 +77,12 @@ export async function developPhoto({
   titleFont = null,
 }) {
   const shots = raws.map((raw, i) =>
-    applyLook(raw, { filter, stamp, date: dates?.[i] ?? new Date() }),
+    applyLook(raw, {
+      filter,
+      stamp,
+      date: dates?.[i] ?? new Date(),
+      strength: filterStrength,
+    }),
   )
   const canvas = composeLayout(shots, layoutId, { themeId, title, titleFont })
   const blob = await canvasToBlob(canvas)

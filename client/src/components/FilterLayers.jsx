@@ -4,10 +4,12 @@ import {
   radialLayerCss,
   scanlineLayerCss,
 } from '../utils/filterLayers.js'
+import { clampStrength } from '../utils/presets.js'
 
 // Live preview of a filter's layers over the <video>; `mini` swatches skip grain/scanlines.
-export default function FilterLayers({ layers, mini = false }) {
-  if (!layers?.length) return null
+export default function FilterLayers({ layers, mini = false, strength = 1 }) {
+  const s = clampStrength(strength)
+  if (!layers?.length || s <= 0) return null
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       {layers.map((layer, index) => {
@@ -16,7 +18,11 @@ export default function FilterLayers({ layers, mini = false }) {
             <div
               key={index}
               className="absolute inset-0"
-              style={{ background: radialLayerCss(layer), mixBlendMode: layer.blend }}
+              style={{
+                background: radialLayerCss(layer),
+                mixBlendMode: layer.blend,
+                opacity: s,
+              }}
             />
           )
         }
@@ -30,7 +36,7 @@ export default function FilterLayers({ layers, mini = false }) {
                 backgroundImage: `url("${getGrainTile().url}")`,
                 backgroundSize: grainSizeCss(),
                 mixBlendMode: layer.blend,
-                opacity: layer.opacity,
+                opacity: layer.opacity * s,
               }}
             />
           )
@@ -43,7 +49,7 @@ export default function FilterLayers({ layers, mini = false }) {
               style={{
                 backgroundImage: scanlineLayerCss(layer),
                 mixBlendMode: layer.blend,
-                opacity: layer.opacity,
+                opacity: layer.opacity * s,
               }}
             />
           )

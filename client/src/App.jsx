@@ -5,8 +5,10 @@ import ResultScreen from './components/ResultScreen.jsx'
 import SettingsSheet from './components/SettingsSheet.jsx'
 import ThemeSheet from './components/ThemeSheet.jsx'
 import { useBackGuard } from './hooks/useBackGuard.js'
+import { useFullscreen } from './hooks/useFullscreen.js'
 import { useInstallPrompt } from './hooks/useInstallPrompt.js'
 import { usePrefs } from './hooks/usePrefs.js'
+import { useWakeLock } from './hooks/useWakeLock.js'
 import { developPhoto } from './utils/compose.js'
 import { FILTERS } from './utils/presets.js'
 
@@ -26,6 +28,8 @@ export default function App() {
   const resultRef = useRef(null)
   const lastUrl = useRef(null)
   const install = useInstallPrompt()
+  const wakeLockSupported = useWakeLock()
+  const fullscreen = useFullscreen()
   const [prefs, updatePrefs] = usePrefs()
 
   const showToast = useCallback((message) => {
@@ -101,6 +105,7 @@ export default function App() {
           raws: spec.raws,
           dates: spec.dates,
           filter,
+          filterStrength: spec.filterStrength ?? 1,
           stamp: spec.stamp,
           layoutId: spec.layoutId,
           themeId: spec.themeId,
@@ -157,6 +162,11 @@ export default function App() {
     (filterId) => applyEdit({ filterId }, { remember: true }),
     [applyEdit],
   )
+  // Re-renders wait for a short pause so dragging the strength slider stays smooth.
+  const handleStrengthChange = useCallback(
+    (filterStrength) => applyEdit({ filterStrength }, { remember: true, delay: 120 }),
+    [applyEdit],
+  )
   const handleThemeChange = useCallback(
     (themeId) => applyEdit({ themeId }, { remember: true }),
     [applyEdit],
@@ -189,6 +199,7 @@ export default function App() {
           raws,
           dates,
           filter,
+          filterStrength: current.filterStrength ?? 1,
           stamp: current.stamp,
           layoutId: current.layoutId,
           themeId: current.themeId,
@@ -268,13 +279,17 @@ export default function App() {
         install={install}
         prefs={prefs}
         onUpdatePrefs={updatePrefs}
+        fullscreen={fullscreen}
+        keepAwake={wakeLockSupported}
       />
 
       <FilterSheet
         open={filterOpen}
         onClose={closeFilters}
         filterId={result ? result.filterId : prefs.filterId}
+        filterStrength={result ? (result.filterStrength ?? 1) : prefs.filterStrength}
         onChange={handleFilterChange}
+        onStrengthChange={handleStrengthChange}
       />
 
       <ThemeSheet

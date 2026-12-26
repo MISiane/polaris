@@ -3,7 +3,7 @@ import Header from './Header.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
 import ThemeSwatch from './ThemeSwatch.jsx'
 import { ChevronDownIcon, DownloadIcon, PrintIcon, ShareIcon, TrashIcon } from './Icons.jsx'
-import { FILTERS } from '../utils/presets.js'
+import { FILTERS, clampStrength } from '../utils/presets.js'
 import { getTheme } from '../utils/themes.js'
 import { rawThumb } from '../utils/compose.js'
 import { downloadBlob, shareBlob } from '../utils/share.js'
@@ -19,6 +19,8 @@ export default function ResultScreen({
 }) {
   const printRequested = useRef(false)
   const filter = FILTERS.find((item) => item.id === result.filterId) ?? FILTERS[0]
+  const strengthPercent = Math.round(clampStrength(result.filterStrength ?? 1) * 100)
+  const partialLook = filter.id !== 'original' && strengthPercent < 100
   const theme = getTheme(result.themeId)
   const title = (result.title ?? '').trim()
   const thumbs = useMemo(
@@ -112,12 +114,13 @@ export default function ResultScreen({
               type="button"
               onClick={onOpenFilters}
               aria-haspopup="dialog"
-              aria-label={`Change filter (currently ${filter.label})`}
+              aria-label={`Change filter (currently ${filter.label}${partialLook ? ` at ${strengthPercent}%` : ''})`}
               className="flex min-h-11 w-full items-center gap-2.5 rounded-full border border-line bg-card px-3.5 text-left transition active:scale-[0.98]"
             >
               <FilterSwatch filter={filter} className="h-7 w-7" />
               <span className="flex-1 text-[13px] text-ink-soft">
                 Look <span className="font-semibold text-ink">{filter.label}</span>
+                {partialLook && <span className="tabular-nums"> · {strengthPercent}%</span>}
               </span>
               <span className="text-[11px] font-semibold tracking-[0.12em] text-ink-soft uppercase">
                 Change

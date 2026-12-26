@@ -1,9 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { CloseIcon } from './Icons.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
-import { FILTERS } from '../utils/presets.js'
+import { FILTERS, clampStrength } from '../utils/presets.js'
 
-export default function FilterSheet({ open, onClose, filterId, onChange }) {
+export default function FilterSheet({
+  open,
+  onClose,
+  filterId,
+  filterStrength = 1,
+  onChange,
+  onStrengthChange,
+}) {
   const closeRef = useRef(null)
 
   useEffect(() => {
@@ -17,6 +24,9 @@ export default function FilterSheet({ open, onClose, filterId, onChange }) {
   }, [open, onClose])
 
   if (!open) return null
+
+  const isOriginal = filterId === 'original'
+  const percent = Math.round(clampStrength(filterStrength) * 100)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -32,7 +42,7 @@ export default function FilterSheet({ open, onClose, filterId, onChange }) {
         role="dialog"
         aria-modal="true"
         aria-label="Filters"
-        className="animate-sheet-up relative w-full max-w-md rounded-t-[28px] bg-paper px-5 pt-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(27,25,22,0.18)] sm:rounded-[28px] sm:px-6 sm:pt-4 sm:pb-5 sm:shadow-[0_24px_60px_rgba(27,25,22,0.25)]"
+        className="animate-sheet-up relative max-h-[calc(100dvh_-_0.75rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[28px] bg-paper px-5 pt-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(27,25,22,0.18)] sm:rounded-[28px] sm:px-6 sm:pt-4 sm:pb-5 sm:shadow-[0_24px_60px_rgba(27,25,22,0.25)]"
       >
         <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-line sm:hidden" />
         <div className="flex items-center justify-between">
@@ -79,6 +89,38 @@ export default function FilterSheet({ open, onClose, filterId, onChange }) {
               </button>
             )
           })}
+        </div>
+
+        <div className="mt-3 border-t border-line pt-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="filter-strength"
+              className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${
+                isOriginal ? 'text-ink-soft/50' : 'text-ink-soft'
+              }`}
+            >
+              Strength
+            </label>
+            <output
+              htmlFor="filter-strength"
+              className={`text-[13px] font-semibold tabular-nums ${
+                isOriginal ? 'text-ink-soft/50' : 'text-ink'
+              }`}
+            >
+              {percent}%
+            </output>
+          </div>
+          <input
+            id="filter-strength"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value={percent}
+            disabled={isOriginal}
+            onChange={(event) => onStrengthChange(Number(event.target.value) / 100)}
+            className="h-11 w-full cursor-pointer accent-ink disabled:cursor-default disabled:opacity-40"
+          />
         </div>
       </div>
     </div>

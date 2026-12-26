@@ -1,5 +1,5 @@
 import { LAYOUTS } from './layouts.js'
-import { FILTERS } from './presets.js'
+import { FILTERS, clampStrength } from './presets.js'
 import { DEFAULT_THEME_ID, THEMES } from './themes.js'
 
 export const PREFS_KEY = 'polaris:prefs:v1'
@@ -12,6 +12,7 @@ export const DEFAULT_PREFS = {
   haptics: true,
   layoutId: 'single',
   filterId: 'original',
+  filterStrength: 1,
   stamp: true,
   grid: false,
   timer: 3,
@@ -30,6 +31,7 @@ export function sanitizePrefs(value) {
     filterId: FILTERS.some((item) => item.id === source.filterId)
       ? source.filterId
       : DEFAULT_PREFS.filterId,
+    filterStrength: clampStrength(source.filterStrength),
     stamp: typeof source.stamp === 'boolean' ? source.stamp : DEFAULT_PREFS.stamp,
     grid: typeof source.grid === 'boolean' ? source.grid : DEFAULT_PREFS.grid,
     timer: TIMER_OPTIONS.includes(source.timer) ? source.timer : DEFAULT_PREFS.timer,

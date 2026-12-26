@@ -1,3 +1,35 @@
+// Look strength runs 0..1; anything unusable means full strength.
+export function clampStrength(value) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(1, Math.max(0, value))
+    : 1
+}
+
+// Filter functions used by the preset grades and their neutral value.
+const GRADE_IDENTITY = {
+  grayscale: 0,
+  sepia: 0,
+  contrast: 1,
+  brightness: 1,
+  saturate: 1,
+  'hue-rotate': 0,
+  blur: 0,
+}
+
+// Scales a CSS/canvas filter string toward identity; strength 1 keeps it exactly as authored.
+export function gradeAt(grade, strength = 1) {
+  const s = clampStrength(strength)
+  if (!grade || grade === 'none' || s <= 0) return 'none'
+  if (s >= 1) return grade
+  return grade.replace(/([a-z-]+)\(\s*(-?[\d.]+)(deg|px)?\s*\)/gi, (match, name, num, unit = '') => {
+    const key = name.toLowerCase()
+    const identity = GRADE_IDENTITY[key]
+    if (identity == null) return match
+    const value = identity + (Number(num) - identity) * s
+    return `${key}(${Number(value.toFixed(4))}${unit})`
+  })
+}
+
 // Each look has a CSS `grade` (used on the live <video> and on ctx.filter at capture)
 // plus frame-space `layers` (washes, grain, vignette, scanlines) rendered by filterLayers.js.
 export const FILTERS = [

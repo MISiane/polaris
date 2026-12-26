@@ -10,6 +10,8 @@ export const THEMES = [
   { id: 'cherry', label: 'Cherry', from: '#e75a4f', to: '#ad1f2c', ink: '#fff6ea', style: 'display' },
   { id: 'blush', label: 'Blush', from: '#fde8ee', to: '#f3b5ca', ink: '#b02e5c', style: 'serif' },
   { id: 'lilac', label: 'Lilac', from: '#ebe0fb', to: '#b392e4', ink: '#38255e', style: 'display' },
+  { id: 'sunset', label: 'Sunset', from: '#ffc46b', to: '#b83b56', ink: '#fff6ea', style: 'display' },
+  { id: 'mint', label: 'Mint', from: '#e2f7ec', to: '#8fd8b8', ink: '#12463a', style: 'serif' },
 ]
 
 export function getTheme(id) {

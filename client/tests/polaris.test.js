@@ -21,7 +21,7 @@ import {
   radialLayerCss,
   scanlineLayerCss,
 } from '../src/utils/filterLayers.js'
-import { FILTERS } from '../src/utils/presets.js'
+import { FILTERS, clampStrength, gradeAt } from '../src/utils/presets.js'
 import {
   DEFAULT_THEME_ID,
   FONTS,
@@ -99,7 +99,7 @@ test('coverRect crops the source to the target aspect without distortion', () =>
 
 test('themes are well formed and unknown ids fall back to the default', () => {
   assert.equal(DEFAULT_THEME_ID, 'paper')
-  assert.equal(THEMES.length, 6)
+  assert.equal(THEMES.length, 8)
   assert.equal(new Set(THEMES.map((theme) => theme.id)).size, THEMES.length)
   assert.equal(new Set(THEMES.map((theme) => theme.label)).size, THEMES.length)
   for (const theme of THEMES) {
@@ -259,6 +259,61 @@ test('twelve filter looks are well formed and original is unfiltered', () => {
   }
 })
 
+test('look strength scales grades toward identity for preview and canvas alike', () => {
+  assert.equal(clampStrength(0), 0)
+  assert.equal(clampStrength(1), 1)
+  assert.equal(clampStrength(0.35), 0.35)
+  assert.equal(clampStrength(-0.5), 0)
+  assert.equal(clampStrength(2), 1)
+  for (const bad of [undefined, null, NaN, Infinity, '0.5', {}]) {
+    assert.equal(clampStrength(bad), 1)
+  }
+
+  // Full strength keeps every authored grade untouched; zero strength is no grade at all.
+  for (const filter of FILTERS) {
+    assert.equal(gradeAt(filter.grade, 1), filter.grade, `${filter.id} full`)
+    assert.equal(gradeAt(filter.grade, undefined), filter.grade, `${filter.id} default`)
+    assert.equal(gradeAt(filter.grade, 0), 'none', `${filter.id} off`)
+    assert.equal(gradeAt(filter.grade, -3), 'none', `${filter.id} clamped off`)
+  }
+  assert.equal(gradeAt('none', 0.5), 'none')
+  assert.equal(gradeAt('', 0.5), 'none')
+
+  // Half strength moves each function halfway to its identity value, keeping the unit.
+  assert.equal(
+    gradeAt('sepia(0.5) contrast(0.95) saturate(0.82) brightness(1.03)', 0.5),
+    'sepia(0.25) contrast(0.975) saturate(0.91) brightness(1.015)',
+  )
+  assert.equal(
+    gradeAt('grayscale(1) contrast(1.12) brightness(1.03)', 0.5),
+    'grayscale(0.5) contrast(1.06) brightness(1.015)',
+  )
+  assert.equal(
+    gradeAt('sepia(0.22) saturate(1.18) contrast(1.06) brightness(1.03) hue-rotate(-6deg)', 0.5),
+    'sepia(0.11) saturate(1.09) contrast(1.03) brightness(1.015) hue-rotate(-3deg)',
+  )
+  assert.equal(gradeAt('blur(0.6px) contrast(0.9)', 0.5), 'blur(0.3px) contrast(0.95)')
+  // Every preset function is handled: at 50% no authored value survives unchanged unless it is neutral.
+  for (const filter of FILTERS.filter((f) => f.id !== 'original')) {
+    const half = gradeAt(filter.grade, 0.5)
+    assert.notEqual(half, filter.grade, `${filter.id} half differs`)
+    assert.match(half, /^[a-z-]+\(-?[\d.]+(?:deg|px)?\)( [a-z-]+\(-?[\d.]+(?:deg|px)?\))*$/, `${filter.id} half syntax`)
+  }
+  assert.equal(gradeAt('unknown(0.5) sepia(1)', 0.5), 'unknown(0.5) sepia(0.5)')
+})
+
+test('look strength preference defaults to full and clamps stored values', () => {
+  assert.equal(DEFAULT_PREFS.filterStrength, 1)
+  assert.equal(sanitizePrefs({}).filterStrength, 1)
+  assert.equal(sanitizePrefs({ filterStrength: 0 }).filterStrength, 0)
+  assert.equal(sanitizePrefs({ filterStrength: 0.42 }).filterStrength, 0.42)
+  assert.equal(sanitizePrefs({ filterStrength: 1.4 }).filterStrength, 1)
+  assert.equal(sanitizePrefs({ filterStrength: -0.2 }).filterStrength, 0)
+  for (const bad of ['0.5', null, NaN, Infinity, true]) {
+    assert.equal(sanitizePrefs({ filterStrength: bad }).filterStrength, 1)
+  }
+})
+
 test('filter layers express the same geometry as CSS for the live preview', () => {
   assert.equal(
     radialLayerCss({
@@ -310,6 +365,8 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
   // Theme id: only known themes are kept, anything else falls back to the default.
   assert.equal(DEFAULT_PREFS.themeId, DEFAULT_THEME_ID)
   assert.equal(sanitizePrefs({ themeId: 'noir' }).themeId, 'noir')
+  assert.equal(sanitizePrefs({ themeId: 'sunset' }).themeId, 'sunset')
+  assert.equal(sanitizePrefs({ themeId: 'mint' }).themeId, 'mint')
   assert.equal(sanitizePrefs({ themeId: 'neon' }).themeId, DEFAULT_THEME_ID)
   assert.equal(sanitizePrefs({ themeId: 7 }).themeId, DEFAULT_THEME_ID)
 
@@ -324,6 +381,7 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
       haptics: false,
       layoutId: 'grid4',
       filterId: 'bw',
+      filterStrength: 0.6,
       stamp: false,
       grid: true,
       timer: 5,
@@ -337,6 +395,7 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
     haptics: false,
     layoutId: 'grid4',
     filterId: 'bw',
+    filterStrength: 0.6,
     stamp: false,
     grid: true,
     timer: 5,

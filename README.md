@@ -14,12 +14,16 @@ backend, and Polaris never stores your photos.
 - **Filters:** 12 film looks — Original, B&W, Noir, Warm Film, Faded, Vintage,
   Flash, Digicam, Y2K, Soft Glow, Golden, VHS. The camera's Filter tool button
   shows the current look and opens a 4×3 filter sheet that keeps
-  the viewfinder visible, with live preview. The chosen look is baked into the
-  saved photo (not just a CSS overlay). On the Result screen, **Change** opens
-  the same sheet to re-apply a look to the photo you just took; the finished
-  image, download, share and print all update.
-- **Themes, title & font:** six frame themes — Paper, Noir, Sky, Cherry, Blush,
-  Lilac (gradient frames with matching title ink) — plus an optional title
+  the viewfinder visible, with live preview. A **Strength** slider (0–100%,
+  disabled for Original) fades the look — grade, washes, grain and scanlines —
+  toward the unfiltered image in both the live preview and the saved photo.
+  The chosen look and strength are baked into the saved photo (not just a CSS
+  overlay). On the Result screen, **Change** opens the same sheet to re-apply
+  a look to the photo you just took; the finished image, download, share and
+  print all update.
+- **Themes, title & font:** eight frame themes — Paper, Noir, Sky, Cherry,
+  Blush, Lilac, Sunset, Mint (gradient frames with matching title ink) — plus
+  an optional title
   drawn in a footer band below the photos (up to 32 characters) in one of four
   font styles: Classic, Bold, Typewriter, Script. A title starts in the theme's
   own style (Classic for serif themes, Bold caps for display themes) until a
@@ -39,13 +43,19 @@ backend, and Polaris never stores your photos.
 - **Camera:** starts on the front camera, mirrored; flip, mirror, torch where
   supported, and synthesized countdown/shutter sound plus vibration (switchable
   in Settings). Settings also adds a preview-only 3×3 framing grid and a
-  countdown timer of Off / 3s / 5s / 10s.
+  countdown timer of Off / 3s / 5s / 10s. On Strip 3, Strip 4 and Grid 4 one
+  shutter press runs the whole roll: countdown (when on) → flash → a short
+  "Get ready" beat → next photo, with a `2 / 4` progress chip and Cancel to
+  stop and discard the roll. While Polaris is open it asks the browser to keep
+  the screen awake, and **Settings → Display** has a Fullscreen switch on
+  browsers that support it.
 - **Result screen:** Look change, theme/title/font/date-imprint edit, per-photo
   retake on
   multi-shot layouts, Download/Save, Share, Print, Discard. After any terminal
   action the photo leaves memory and a fresh session starts.
-- **Remembers settings:** sound, vibration, last layout/filter/theme,
-  date-stamp toggle, framing grid and timer length are kept in local storage
+- **Remembers settings:** sound, vibration, last layout, filter and look
+  strength, last theme, date-stamp toggle, framing grid and timer length are
+  kept in local storage
   (preferences only, never photos; the title is per photo and not saved).
   Android's back button closes the open theme or filter sheet, closes Settings,
   or discards the Result instead of leaving the app.
@@ -66,8 +76,8 @@ over HTTPS. In `client/`:
 - `npm run preview` — serve the production build locally
 - `npm test` — layout geometry (per-layout shot aspect and title band),
   cover-fit/zoom crop, date/filename and seven-segment date stamp geometry,
-  filter presets and look engine, theme presets, title fonts, preferences
-  validation (including grid, timer and theme)
+  filter presets, look engine and look strength, theme presets, title fonts,
+  preferences validation (including grid, timer, theme and strength)
 - `npm run lint` — oxlint
 
 ## Notes and limits
@@ -78,16 +88,26 @@ over HTTPS. In `client/`:
   image to other apps.
 - **Print** opens the system print dialog from a print-only sheet.
 - Photos are never written to storage. Only small preferences (sound, vibration,
-  last layout/filter/theme, date toggle, framing grid, timer) are saved locally.
+  last layout/filter/look strength/theme, date toggle, framing grid, timer) are
+  saved locally.
   Closing the app mid-session loses an unsaved result by design. While the
   Result screen is open, the ungraded shots stay in memory so the look, frame
   theme and title can be changed; they are dropped when the result is finished
   or discarded.
 - The 3×3 framing grid is a viewfinder guide only and is not drawn into photos.
-- Picking a look, theme or date-imprint setting on the Result screen also
-  remembers it for the next camera shot; the title and font apply only to the
-  current photo. The date is stamped at capture time, so a retaken shot gets
-  today's date (rendered in seven-segment digits to match the viewfinder).
+- Picking a look (including its strength), theme or date-imprint setting on the
+  Result screen also remembers it for the next camera shot; the title and font
+  apply only to the current photo. The date is stamped at capture time, so a
+  retaken shot gets today's date (rendered in seven-segment digits to match the
+  viewfinder). The strength slider applies to every look except Original, and
+  changing look keeps the current strength.
+- With the timer Off, a multi-shot roll fires each frame after the short "Get
+  ready" beat with no countdown. Cancel mid-roll discards the partial roll and
+  returns to the camera.
+- Keeping the screen awake and Fullscreen depend on browser support and
+  permissions: the wake lock is best-effort (battery saver can refuse it), the
+  Fullscreen switch only appears when the Fullscreen API is enabled, and
+  fullscreen is not remembered across reloads.
 - Title text is drawn with system fonts (serif italic, bold display caps,
   typewriter or a system script face; Bold/Typewriter are uppercased), so it
   can look slightly different across phones — the Script face in particular
@@ -115,6 +135,6 @@ over HTTPS. In `client/`:
 
 - `client/src/App.jsx` — screen state, toast, install prompt
 - `client/src/components/` — `CameraScreen`, `ResultScreen`, `DateStamp`, `FilterSheet`, `FilterLayers`, `FilterSwatch`, `ThemeSheet`, `ThemeSwatch`, `SettingsSheet`, `ToggleRow`, `Header`, `Icons`
-- `client/src/hooks/` — `useCamera`, `useInstallPrompt`, `usePrefs`, `useBackGuard`
+- `client/src/hooks/` — `useCamera`, `useInstallPrompt`, `usePrefs`, `useBackGuard`, `useWakeLock`, `useFullscreen`
 - `client/src/utils/` — `layouts`, `presets`, `filterLayers`, `themes`, `compose`, `date`, `share`, `prefs`, `feedback`
 - `client/tests/polaris.test.js` — unit checks for the pure helpers
