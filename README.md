@@ -30,7 +30,8 @@ backend, and Polaris never stores your photos.
   font is picked. The same Theme sheet has a **Date imprint** switch: an
   optional seven-segment digital-clock date (`'26 12 25`) in the bottom-right
   corner, previewed in the viewfinder and baked into every shot (and re-rendered
-  when toggled after capture). All of it is edited from the Result screen's
+  when toggled after capture). A small viewfinder toggle can hide or show the
+  preview date independently. All of it is edited from the Result screen's
   Theme pill and re-renders the finished photo live.
 - **Retake one photo:** on Strip 3, Strip 4 and Grid 4, the Result screen shows
   a numbered thumbnail of each shot; tapping one returns to the camera in

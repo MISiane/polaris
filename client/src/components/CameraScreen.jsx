@@ -5,6 +5,7 @@ import FilterLayers from './FilterLayers.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
 import {
   AlertIcon,
+  DateIcon,
   FlipIcon,
   LayoutGlyph,
   MirrorIcon,
@@ -58,6 +59,7 @@ export default function CameraScreen({
   const [shotIndex, setShotIndex] = useState(0)
   const [flash, setFlash] = useState(false)
   const [developing, setDeveloping] = useState(false)
+  const [showStamp, setShowStamp] = useState(stamp)
   const today = useToday()
   const runIdRef = useRef(0)
 
@@ -277,6 +279,15 @@ export default function CameraScreen({
               <div className="absolute top-3 right-3 flex gap-2">
                 <button
                   type="button"
+                  onClick={() => setShowStamp((value) => !value)}
+                  aria-label="Toggle date stamp"
+                  aria-pressed={showStamp}
+                  className="grid h-11 w-11 place-items-center rounded-full bg-black/40 text-paper backdrop-blur-md transition active:scale-95"
+                >
+                  <DateIcon />
+                </button>
+                <button
+                  type="button"
                   onClick={toggleMirror}
                   disabled={busy}
                   aria-label={mirror ? 'Turn mirror off' : 'Turn mirror on'}
@@ -336,7 +347,7 @@ export default function CameraScreen({
               </div>
             )}
 
-            {stamp && ready && !error && (
+            {showStamp && ready && !error && (
               <DateStamp text={today} shotAspect={spec.shotW / spec.shotH} />
             )}
 
