@@ -54,14 +54,14 @@ backend, and Polaris never stores your photos.
   retake on
   multi-shot layouts, Download/Save, Share, Print, Discard. Saving, sharing and
   printing keep the result open so you can change the look, theme or title and
-  save as many versions as you like; only Discard (or Android back) leaves the
-  Result and starts a fresh camera session.
+  save as many versions as you like; only Discard (or Android back, after
+  confirming) leaves the Result and starts a fresh camera session.
 - **Remembers settings:** sound, vibration, last layout, filter and look
   strength, last theme, date-stamp toggle, framing grid and timer length are
   kept in local storage
   (preferences only, never photos; the title is per photo and not saved).
   Android's back button closes the open theme or filter sheet, closes Settings,
-  or discards the Result instead of leaving the app.
+  or asks to discard the Result instead of leaving the app.
 - **PWA:** installable, offline app shell and capture
 
 ## Run
@@ -145,7 +145,7 @@ over HTTPS. In `client/`:
 ## Structure
 
 - `client/src/App.jsx` — screen state, toast, install prompt
-- `client/src/components/` — `CameraScreen`, `ResultScreen`, `DateStamp`, `FilterSheet`, `FilterLayers`, `FilterSwatch`, `ThemeSheet`, `ThemeSwatch`, `SettingsSheet`, `ToggleRow`, `Header`, `Icons`
+- `client/src/components/` — `CameraScreen`, `ResultScreen`, `ConfirmDialog`, `DateStamp`, `FilterSheet`, `FilterLayers`, `FilterSwatch`, `ThemeSheet`, `ThemeSwatch`, `SettingsSheet`, `ToggleRow`, `Header`, `Icons`
 - `client/src/hooks/` — `useCamera`, `useInstallPrompt`, `usePrefs`, `useBackGuard`, `useWakeLock`, `useFullscreen`, `useToday`
 - `client/src/utils/` — `layouts`, `presets`, `filterLayers`, `themes`, `compose`, `date`, `share`, `prefs`, `feedback`
 - `client/tests/polaris.test.js` — unit checks for the pure helpers

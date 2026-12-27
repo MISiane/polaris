@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import CameraScreen from './components/CameraScreen.jsx'
+import ConfirmDialog from './components/ConfirmDialog.jsx'
 import FilterSheet from './components/FilterSheet.jsx'
 import ResultScreen from './components/ResultScreen.jsx'
 import SettingsSheet from './components/SettingsSheet.jsx'
@@ -9,6 +10,7 @@ import { useFullscreen } from './hooks/useFullscreen.js'
 import { useInstallPrompt } from './hooks/useInstallPrompt.js'
 import { usePrefs } from './hooks/usePrefs.js'
 import { useWakeLock } from './hooks/useWakeLock.js'
+import { backAction } from './utils/backAction.js'
 import { developPhoto } from './utils/compose.js'
 import { FILTERS } from './utils/presets.js'
 
@@ -21,6 +23,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
   const editRun = useRef(0)
@@ -79,6 +82,7 @@ export default function App() {
       clearTimeout(editTimer.current)
       setEditing(false)
       setRetake(null)
+      setConfirmDiscardOpen(false)
       putResult(null)
       if (message) showToast(message)
     },
@@ -102,6 +106,9 @@ export default function App() {
     setEditing(false)
     setRetake(null)
   }, [])
+  const requestDiscard = useCallback(() => setConfirmDiscardOpen(true), [])
+  const cancelDiscard = useCallback(() => setConfirmDiscardOpen(false), [])
+  const confirmDiscard = useCallback(() => handleDiscard(), [handleDiscard])
 
   // Re-renders the finished photo from its ungraded shots; the latest edit wins.
   const developResult = useCallback(
@@ -230,28 +237,43 @@ export default function App() {
     [putResult, retake],
   )
 
-  // Android back closes an open sheet, cancels a retake, or discards the result before leaving the app.
-  // Returning true keeps the guard armed for the screen underneath.
-  useBackGuard(settingsOpen || filterOpen || themeOpen || retake != null || Boolean(result), () => {
-    if (settingsOpen) {
-      closeSettings()
-      return Boolean(result)
-    }
-    if (filterOpen) {
-      closeFilters()
-      return Boolean(result)
-    }
-    if (themeOpen) {
-      closeTheme()
-      return Boolean(result)
-    }
-    if (retake != null) {
-      cancelRetake()
-      return true
-    }
-    handleDiscard()
-    return false
-  })
+  // Android back closes the topmost sheet, dialog or retake, then asks before discarding the result.
+  useBackGuard(
+    settingsOpen || filterOpen || themeOpen || confirmDiscardOpen || retake != null || Boolean(result),
+    () => {
+      const action = backAction({
+        confirmDiscardOpen,
+        settingsOpen,
+        filterOpen,
+        themeOpen,
+        retake,
+        hasResult: Boolean(result),
+      })
+      switch (action) {
+        case 'cancel-discard':
+          cancelDiscard()
+          return Boolean(result)
+        case 'close-settings':
+          closeSettings()
+          return Boolean(result)
+        case 'close-filters':
+          closeFilters()
+          return Boolean(result)
+        case 'close-theme':
+          closeTheme()
+          return Boolean(result)
+        case 'cancel-retake':
+          cancelRetake()
+          return true
+        case 'request-discard':
+          requestDiscard()
+          return true
+        default:
+          handleDiscard()
+          return false
+      }
+    },
+  )
 
   const retakeInfo =
     retake != null && result
@@ -263,7 +285,7 @@ export default function App() {
       {result && !retakeInfo ? (
         <ResultScreen
           result={result}
-          onDiscard={handleDiscard}
+          onRequestDiscard={requestDiscard}
           onNotify={showToast}
           onOpenFilters={openFilters}
           onOpenTheme={openTheme}
@@ -313,6 +335,16 @@ export default function App() {
         onTitleChange={handleTitleChange}
         onFontChange={handleFontChange}
         onStampChange={handleStampChange}
+      />
+
+      <ConfirmDialog
+        open={confirmDiscardOpen}
+        title="Discard this photo?"
+        message="The photo and any unsaved edits will be gone. Polaris doesn't keep photos."
+        confirmLabel="Discard"
+        cancelLabel="Keep"
+        onConfirm={confirmDiscard}
+        onCancel={cancelDiscard}
       />
 
       {toast && (

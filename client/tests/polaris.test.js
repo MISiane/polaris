@@ -34,6 +34,7 @@ import {
 } from '../src/utils/themes.js'
 import { DEFAULT_PREFS, TIMER_OPTIONS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
 import { thumbSize } from '../src/utils/compose.js'
+import { backAction } from '../src/utils/backAction.js'
 
 const SINGLE = getLayoutSpec('single')
 const STRIP = getLayoutSpec('strip3')
@@ -450,4 +451,23 @@ test('retake thumbnails keep each shot aspect within the thumbnail bound', () =>
   assert.deepEqual(thumbSize({ width: 1, height: 1000 }), { width: 1, height: 96 })
   assert.deepEqual(thumbSize({ width: 1000, height: 1 }), { width: 96, height: 1 })
   assert.deepEqual(thumbSize({ width: 1080, height: 1440 }, 48), { width: 36, height: 48 })
+})
+
+test('back closes the confirmation, sheets or retake before discarding the result', () => {
+  const idle = {
+    confirmDiscardOpen: false,
+    settingsOpen: false,
+    filterOpen: false,
+    themeOpen: false,
+    retake: null,
+    hasResult: false,
+  }
+  assert.equal(backAction(idle), 'discard')
+  assert.equal(backAction({ ...idle, hasResult: true }), 'request-discard')
+  assert.equal(backAction({ ...idle, hasResult: true, retake: 0 }), 'cancel-retake')
+  assert.equal(backAction({ ...idle, hasResult: true, confirmDiscardOpen: true }), 'cancel-discard')
+  assert.equal(backAction({ ...idle, hasResult: true, settingsOpen: true }), 'close-settings')
+  assert.equal(backAction({ ...idle, hasResult: true, filterOpen: true }), 'close-filters')
+  assert.equal(backAction({ ...idle, hasResult: true, themeOpen: true }), 'close-theme')
+  assert.equal(backAction({ ...idle, hasResult: true, themeOpen: true, confirmDiscardOpen: true }), 'cancel-discard')
 })

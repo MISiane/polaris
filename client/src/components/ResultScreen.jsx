@@ -11,7 +11,7 @@ import { photoFilename } from '../utils/date.js'
 
 export default function ResultScreen({
   result,
-  onDiscard,
+  onRequestDiscard,
   onNotify,
   onOpenFilters,
   onOpenTheme,
@@ -161,7 +161,7 @@ export default function ResultScreen({
               <ActionButton
                 label="Discard"
                 icon={<TrashIcon />}
-                onClick={() => onDiscard()}
+                onClick={() => onRequestDiscard()}
                 tone="danger"
               />
             </div>
