@@ -33,6 +33,7 @@ import {
   getTitleFont,
 } from '../src/utils/themes.js'
 import { DEFAULT_PREFS, TIMER_OPTIONS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
+import { thumbSize } from '../src/utils/compose.js'
 
 const SINGLE = getLayoutSpec('single')
 const STRIP = getLayoutSpec('strip3')
@@ -441,4 +442,12 @@ test('preferences sanitize stored junk and survive blocked storage', () => {
   assert.deepEqual(loadPrefs(blocked), DEFAULT_PREFS)
   assert.doesNotThrow(() => savePrefs({ sound: false }, blocked))
   assert.deepEqual(loadPrefs(), DEFAULT_PREFS)
+})
+
+test('retake thumbnails keep each shot aspect within the thumbnail bound', () => {
+  assert.deepEqual(thumbSize({ width: 1080, height: 1440 }), { width: 72, height: 96 })
+  assert.deepEqual(thumbSize({ width: 1440, height: 960 }), { width: 96, height: 64 })
+  assert.deepEqual(thumbSize({ width: 1, height: 1000 }), { width: 1, height: 96 })
+  assert.deepEqual(thumbSize({ width: 1000, height: 1 }), { width: 96, height: 1 })
+  assert.deepEqual(thumbSize({ width: 1080, height: 1440 }, 48), { width: 36, height: 48 })
 })

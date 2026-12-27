@@ -89,12 +89,21 @@ export async function developPhoto({
   return { canvas, blob }
 }
 
+// Scaled dimensions of the ungraded preview for one raw shot (shared with the retake picker).
+export function thumbSize(raw, max = 96) {
+  const scale = max / Math.max(raw.width, raw.height)
+  return {
+    width: Math.max(1, Math.round(raw.width * scale)),
+    height: Math.max(1, Math.round(raw.height * scale)),
+  }
+}
+
 // Small ungraded preview of one raw shot for the retake picker on the Result screen.
 export function rawThumb(raw, max = 96) {
-  const scale = max / Math.max(raw.width, raw.height)
+  const { width, height } = thumbSize(raw, max)
   const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(raw.width * scale))
-  canvas.height = Math.max(1, Math.round(raw.height * scale))
+  canvas.width = width
+  canvas.height = height
   const ctx = canvas.getContext('2d')
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(raw, 0, 0, canvas.width, canvas.height)
