@@ -10,15 +10,23 @@ export default function ConfirmDialog({
   onCancel,
 }) {
   const cancelRef = useRef(null)
+  const previousRef = useRef(null)
 
   useEffect(() => {
     if (!open) return
+    // Remember the element that had focus before the dialog opened so it can be restored.
+    previousRef.current = document.activeElement
     cancelRef.current?.focus()
     const onKey = (event) => {
       if (event.key === 'Escape') onCancel()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      const previous = previousRef.current
+      previousRef.current = null
+      if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus()
+    }
   }, [open, onCancel])
 
   if (!open) return null
@@ -37,7 +45,7 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-message"
-        className="animate-sheet-up relative w-full max-w-sm rounded-[28px] bg-paper px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_24px_60px_rgba(27,25,22,0.25)]"
+        className="animate-sheet-up relative w-full max-w-sm max-h-[calc(100dvh_-_1.5rem)] overflow-y-auto overscroll-contain rounded-[28px] bg-paper px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_24px_60px_rgba(27,25,22,0.25)]"
       >
         <h2 id="confirm-title" className="font-serif text-[24px] font-semibold tracking-tight">
           {title}

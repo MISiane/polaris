@@ -34,7 +34,7 @@ import {
 } from '../src/utils/themes.js'
 import { DEFAULT_PREFS, TIMER_OPTIONS, loadPrefs, sanitizePrefs, savePrefs } from '../src/utils/prefs.js'
 import { thumbSize } from '../src/utils/compose.js'
-import { backAction } from '../src/utils/backAction.js'
+import { backAction, backOutcome } from '../src/utils/backAction.js'
 
 const SINGLE = getLayoutSpec('single')
 const STRIP = getLayoutSpec('strip3')
@@ -470,4 +470,29 @@ test('back closes the confirmation, sheets or retake before discarding the resul
   assert.equal(backAction({ ...idle, hasResult: true, filterOpen: true }), 'close-filters')
   assert.equal(backAction({ ...idle, hasResult: true, themeOpen: true }), 'close-theme')
   assert.equal(backAction({ ...idle, hasResult: true, themeOpen: true, confirmDiscardOpen: true }), 'cancel-discard')
+})
+
+test('back outcome keeps the guard alive for transient overlays and results', () => {
+  const idle = {
+    confirmDiscardOpen: false,
+    settingsOpen: false,
+    filterOpen: false,
+    themeOpen: false,
+    retake: null,
+    hasResult: false,
+  }
+  assert.deepEqual(backOutcome(idle), { action: 'discard', staysGuarded: false })
+  assert.deepEqual(backOutcome({ ...idle, hasResult: true }), { action: 'request-discard', staysGuarded: true })
+  assert.deepEqual(backOutcome({ ...idle, hasResult: true, confirmDiscardOpen: true }), {
+    action: 'cancel-discard',
+    staysGuarded: true,
+  })
+  assert.deepEqual(backOutcome({ ...idle, hasResult: true, settingsOpen: true }), {
+    action: 'close-settings',
+    staysGuarded: true,
+  })
+  assert.deepEqual(backOutcome({ ...idle, hasResult: true, retake: 0 }), {
+    action: 'cancel-retake',
+    staysGuarded: true,
+  })
 })

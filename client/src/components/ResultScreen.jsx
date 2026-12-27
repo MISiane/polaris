@@ -62,7 +62,7 @@ export default function ResultScreen({
             width={result.width}
             height={result.height}
             fetchPriority="high"
-            className="animate-fade-in max-h-full max-w-full rounded-[6px] object-contain shadow-[0_22px_50px_-20px_rgba(27,25,22,0.5)]"
+            className="animate-fade-in max-h-full max-w-full h-auto w-auto rounded-[6px] object-contain shadow-[0_22px_50px_-20px_rgba(27,25,22,0.5)]"
           />
           {busy && (
             <span className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-ink/80 px-3.5 py-1.5 text-[12px] font-semibold text-paper">

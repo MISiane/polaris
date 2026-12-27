@@ -15,3 +15,20 @@ export function backAction({
   if (hasResult) return 'request-discard'
   return 'discard'
 }
+
+// Like backAction, plus whether Android's back should keep the history guard armed.
+export function backOutcome(state) {
+  const action = backAction(state)
+  switch (action) {
+    case 'cancel-discard':
+    case 'close-settings':
+    case 'close-filters':
+    case 'close-theme':
+      return { action, staysGuarded: Boolean(state.hasResult) }
+    case 'cancel-retake':
+    case 'request-discard':
+      return { action, staysGuarded: true }
+    default:
+      return { action, staysGuarded: false }
+  }
+}

@@ -10,7 +10,7 @@ import { useFullscreen } from './hooks/useFullscreen.js'
 import { useInstallPrompt } from './hooks/useInstallPrompt.js'
 import { usePrefs } from './hooks/usePrefs.js'
 import { useWakeLock } from './hooks/useWakeLock.js'
-import { backAction } from './utils/backAction.js'
+import { backOutcome } from './utils/backAction.js'
 import { developPhoto } from './utils/compose.js'
 import { FILTERS } from './utils/presets.js'
 
@@ -83,6 +83,9 @@ export default function App() {
       setEditing(false)
       setRetake(null)
       setConfirmDiscardOpen(false)
+      setSettingsOpen(false)
+      setFilterOpen(false)
+      setThemeOpen(false)
       putResult(null)
       if (message) showToast(message)
     },
@@ -241,7 +244,7 @@ export default function App() {
   useBackGuard(
     settingsOpen || filterOpen || themeOpen || confirmDiscardOpen || retake != null || Boolean(result),
     () => {
-      const action = backAction({
+      const { action, staysGuarded } = backOutcome({
         confirmDiscardOpen,
         settingsOpen,
         filterOpen,
@@ -252,26 +255,26 @@ export default function App() {
       switch (action) {
         case 'cancel-discard':
           cancelDiscard()
-          return Boolean(result)
+          break
         case 'close-settings':
           closeSettings()
-          return Boolean(result)
+          break
         case 'close-filters':
           closeFilters()
-          return Boolean(result)
+          break
         case 'close-theme':
           closeTheme()
-          return Boolean(result)
+          break
         case 'cancel-retake':
           cancelRetake()
-          return true
+          break
         case 'request-discard':
           requestDiscard()
-          return true
+          break
         default:
           handleDiscard()
-          return false
       }
+      return staysGuarded
     },
   )
 

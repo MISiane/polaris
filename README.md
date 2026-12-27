@@ -80,8 +80,8 @@ over HTTPS. In `client/`:
 - `npm test` — layout geometry (per-layout shot aspect and title band),
   cover-fit/zoom crop, date/filename and seven-segment date stamp geometry,
   midnight rollover, filter presets, look engine and look strength, theme
-  presets, title fonts, preferences validation (including grid, timer, theme
-  and strength)
+  presets, title fonts, thumbnail sizing and back-action precedence,
+  preferences validation (including grid, timer, theme and strength)
 - `npm run lint` — oxlint
 
 ## Notes and limits
@@ -147,5 +147,5 @@ over HTTPS. In `client/`:
 - `client/src/App.jsx` — screen state, toast, install prompt
 - `client/src/components/` — `CameraScreen`, `ResultScreen`, `ConfirmDialog`, `DateStamp`, `FilterSheet`, `FilterLayers`, `FilterSwatch`, `ThemeSheet`, `ThemeSwatch`, `SettingsSheet`, `ToggleRow`, `Header`, `Icons`
 - `client/src/hooks/` — `useCamera`, `useInstallPrompt`, `usePrefs`, `useBackGuard`, `useWakeLock`, `useFullscreen`, `useToday`
-- `client/src/utils/` — `layouts`, `presets`, `filterLayers`, `themes`, `compose`, `date`, `share`, `prefs`, `feedback`
+- `client/src/utils/` — `backAction`, `layouts`, `presets`, `filterLayers`, `themes`, `compose`, `date`, `share`, `prefs`, `feedback`
 - `client/tests/polaris.test.js` — unit checks for the pure helpers
