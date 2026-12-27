@@ -5,7 +5,7 @@ import ThemeSwatch from './ThemeSwatch.jsx'
 import { ChevronDownIcon, DownloadIcon, PrintIcon, ShareIcon, TrashIcon } from './Icons.jsx'
 import { FILTERS, clampStrength } from '../utils/presets.js'
 import { getTheme } from '../utils/themes.js'
-import { rawThumb } from '../utils/compose.js'
+import { rawThumb, thumbSize } from '../utils/compose.js'
 import { downloadBlob, shareBlob } from '../utils/share.js'
 import { photoFilename } from '../utils/date.js'
 
@@ -23,10 +23,13 @@ export default function ResultScreen({
   const partialLook = filter.id !== 'original' && strengthPercent < 100
   const theme = getTheme(result.themeId)
   const title = (result.title ?? '').trim()
-  const thumbs = useMemo(
-    () => (result.raws.length > 1 ? result.raws.map((raw) => rawThumb(raw)) : []),
-    [result.raws],
-  )
+  const thumbs = useMemo(() => {
+    if (result.raws.length <= 1) return []
+    return result.raws.map((raw) => {
+      const { width, height } = thumbSize(raw)
+      return { src: rawThumb(raw), width, height }
+    })
+  }, [result.raws])
 
   // Saving, sharing and printing keep the result open so several versions can be made; Discard ends the session.
   function handleDownload() {
@@ -56,6 +59,9 @@ export default function ResultScreen({
             key={result.url}
             src={result.url}
             alt="Your finished photo"
+            width={result.width}
+            height={result.height}
+            fetchPriority="high"
             className="animate-fade-in max-h-full max-w-full rounded-[6px] object-contain shadow-[0_22px_50px_-20px_rgba(27,25,22,0.5)]"
           />
           {busy && (
@@ -80,7 +86,7 @@ export default function ResultScreen({
                   Retake
                 </span>
                 <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                  {thumbs.map((src, index) => (
+                  {thumbs.map((thumb, index) => (
                     <button
                       key={index}
                       type="button"
@@ -89,7 +95,13 @@ export default function ResultScreen({
                       aria-label={`Retake photo ${index + 1} of ${thumbs.length}`}
                       className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line bg-card transition active:scale-95 disabled:opacity-50"
                     >
-                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={thumb.src}
+                        alt=""
+                        width={thumb.width}
+                        height={thumb.height}
+                        className="h-full w-full object-cover"
+                      />
                       <span className="absolute right-0 bottom-0 rounded-tl-md bg-ink/80 px-1 text-[9px] leading-[1.4] font-bold text-paper">
                         {index + 1}
                       </span>
@@ -158,7 +170,7 @@ export default function ResultScreen({
       </main>
 
       <div className="print-sheet" aria-hidden="true">
-        <img src={result.url} alt="" />
+        <img src={result.url} alt="" width={result.width} height={result.height} />
       </div>
     </div>
   )
