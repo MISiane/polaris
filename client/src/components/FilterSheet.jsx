@@ -112,6 +112,7 @@ export default function FilterSheet({
           </div>
           <input
             id="filter-strength"
+            name="filter-strength"
             type="range"
             min="0"
             max="100"

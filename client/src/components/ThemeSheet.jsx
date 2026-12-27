@@ -103,14 +103,15 @@ export default function ThemeSheet({
         </label>
         <input
           id="photo-title"
+          name="photo-title"
           type="text"
           value={title}
           maxLength={TITLE_MAX}
           onChange={(event) => onTitleChange(event.target.value)}
-          placeholder="Optional — leave empty for none"
+          placeholder="Optional — e.g. Summer ’26"
           autoComplete="off"
           enterKeyHint="done"
-          className="mt-1.5 min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-[15px] text-ink placeholder:text-ink-soft/70 focus:border-ink focus:outline-none"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-[15px] text-ink placeholder:text-ink-soft/70 focus:border-ink"
         />
 
         <span
