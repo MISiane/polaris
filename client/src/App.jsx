@@ -283,18 +283,47 @@ export default function App() {
       ? { index: retake, total: result.raws.length, layoutId: result.layoutId, stamp: result.stamp }
       : null
 
+  // On the Result screen the sheets dock in flow beside the photo; on the camera they overlay it.
+  const onResult = Boolean(result) && !retakeInfo
+  const sheetOpen = onResult && (filterOpen || themeOpen)
+  const filterSheetProps = {
+    onClose: closeFilters,
+    filterId: result ? result.filterId : prefs.filterId,
+    filterStrength: result ? (result.filterStrength ?? 1) : prefs.filterStrength,
+    onChange: handleFilterChange,
+    onStrengthChange: handleStrengthChange,
+  }
+  const themeSheetProps = {
+    onClose: closeTheme,
+    themeId: result?.themeId ?? prefs.themeId,
+    title: result?.title ?? '',
+    fontId: result?.titleFont ?? null,
+    stamp: result?.stamp ?? prefs.stamp,
+    onThemeChange: handleThemeChange,
+    onTitleChange: handleTitleChange,
+    onFontChange: handleFontChange,
+    onStampChange: handleStampChange,
+  }
+
   return (
     <div className="relative h-dvh overflow-hidden">
-      {result && !retakeInfo ? (
-        <ResultScreen
-          result={result}
-          onRequestDiscard={requestDiscard}
-          onNotify={showToast}
-          onOpenFilters={openFilters}
-          onOpenTheme={openTheme}
-          onRetake={startRetake}
-          busy={editing}
-        />
+      {onResult ? (
+        <div className="flex h-full flex-col wide:flex-row">
+          <div className="min-h-0 flex-1">
+            <ResultScreen
+              result={result}
+              onRequestDiscard={requestDiscard}
+              onNotify={showToast}
+              onOpenFilters={openFilters}
+              onOpenTheme={openTheme}
+              onRetake={startRetake}
+              busy={editing}
+              controlsHidden={sheetOpen}
+            />
+          </div>
+          <FilterSheet {...filterSheetProps} open={filterOpen} docked />
+          <ThemeSheet {...themeSheetProps} open={themeOpen} docked />
+        </div>
       ) : (
         <CameraScreen
           onCapture={handleCapture}
@@ -318,27 +347,12 @@ export default function App() {
         keepAwake={wakeLockSupported}
       />
 
-      <FilterSheet
-        open={filterOpen}
-        onClose={closeFilters}
-        filterId={result ? result.filterId : prefs.filterId}
-        filterStrength={result ? (result.filterStrength ?? 1) : prefs.filterStrength}
-        onChange={handleFilterChange}
-        onStrengthChange={handleStrengthChange}
-      />
-
-      <ThemeSheet
-        open={themeOpen}
-        onClose={closeTheme}
-        themeId={result?.themeId ?? prefs.themeId}
-        title={result?.title ?? ''}
-        fontId={result?.titleFont ?? null}
-        stamp={result?.stamp ?? prefs.stamp}
-        onThemeChange={handleThemeChange}
-        onTitleChange={handleTitleChange}
-        onFontChange={handleFontChange}
-        onStampChange={handleStampChange}
-      />
+      {!onResult && (
+        <>
+          <FilterSheet {...filterSheetProps} open={filterOpen} />
+          <ThemeSheet {...themeSheetProps} open={themeOpen} />
+        </>
+      )}
 
       <ConfirmDialog
         open={confirmDiscardOpen}

@@ -17,6 +17,7 @@ export default function ResultScreen({
   onOpenTheme,
   onRetake,
   busy = false,
+  controlsHidden = false,
 }) {
   const filter = FILTERS.find((item) => item.id === result.filterId) ?? FILTERS[0]
   const strengthPercent = Math.round(clampStrength(result.filterStrength ?? 1) * 100)
@@ -50,7 +51,13 @@ export default function ResultScreen({
     <div className="flex h-full flex-col">
       <Header />
 
-      <main className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] wide:grid wide:max-w-[920px] wide:grid-cols-[minmax(0,1fr)_300px] wide:gap-6 wide:px-6">
+      <main
+        className={`mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${
+          controlsHidden
+            ? 'wide:max-w-none wide:px-6'
+            : 'wide:grid wide:max-w-[920px] wide:grid-cols-[minmax(0,1fr)_300px] wide:gap-6 wide:px-6'
+        }`}
+      >
         <div
           aria-busy={busy}
           className="relative flex min-h-0 flex-1 items-center justify-center py-2 wide:h-full"
@@ -71,6 +78,7 @@ export default function ResultScreen({
           )}
         </div>
 
+        {!controlsHidden && (
         <div className="wide:flex wide:h-full wide:flex-col wide:justify-center">
           <p
             className={`mx-auto mt-2 mb-2.5 max-w-[34ch] text-center text-[13px] leading-relaxed text-ink-soft wide:mb-5 ${
@@ -167,6 +175,7 @@ export default function ResultScreen({
             </div>
           </div>
         </div>
+        )}
       </main>
 
       <div className="print-sheet" aria-hidden="true">

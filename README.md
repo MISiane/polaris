@@ -19,8 +19,9 @@ backend, and Polaris never stores your photos.
   toward the unfiltered image in both the live preview and the saved photo.
   The chosen look and strength are baked into the saved photo (not just a CSS
   overlay). On the Result screen, **Change** opens the same sheet to re-apply
-  a look to the photo you just took; the finished image, download, share and
-  print all update.
+  a look to the photo you just took; there the sheet docks under the photo (or
+  beside it in landscape) so the whole preview stays visible. The finished
+  image, download, share and print all update.
 - **Themes, title & font:** eight frame themes — Paper, Noir, Sky, Cherry,
   Blush, Lilac, Sunset, Mint (gradient frames with matching title ink) — plus
   an optional title
@@ -30,7 +31,7 @@ backend, and Polaris never stores your photos.
   font is picked. The same Theme sheet has a **Date imprint** switch: an
   optional seven-segment digital-clock date (`'26 12 25`) in the bottom-right
   corner, previewed in the viewfinder and baked into every shot (and re-rendered
-  when toggled after capture). A small viewfinder toggle flips the same
+  when toggled after capture). A small viewfinder **DATE** toggle flips the same
   setting, so the preview and the saved result agree. All of it is edited from
   the Result screen's Theme pill and re-renders the finished photo live.
 - **Retake one photo:** on Strip 3, Strip 4 and Grid 4, the Result screen shows

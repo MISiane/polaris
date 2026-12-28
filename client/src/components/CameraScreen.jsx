@@ -5,7 +5,6 @@ import FilterLayers from './FilterLayers.jsx'
 import FilterSwatch from './FilterSwatch.jsx'
 import {
   AlertIcon,
-  DateIcon,
   FlipIcon,
   LayoutGlyph,
   MirrorIcon,
@@ -282,9 +281,11 @@ export default function CameraScreen({
                   aria-label="Toggle date stamp"
                   aria-pressed={stamp}
                   disabled={Boolean(retake)}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-black/40 text-paper backdrop-blur-md transition active:scale-95 disabled:opacity-40"
+                  className={`grid h-11 w-11 place-items-center rounded-full backdrop-blur-md transition active:scale-95 disabled:opacity-40 ${
+                    stamp ? 'bg-paper text-ink' : 'bg-black/40 text-paper'
+                  }`}
                 >
-                  <DateIcon />
+                  <span className="text-[10px] leading-none font-bold tracking-[0.06em]">DATE</span>
                 </button>
                 <button
                   type="button"
