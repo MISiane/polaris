@@ -35,6 +35,256 @@ export function gradeAt(grade, strength = 1) {
 export const FILTERS = [
   { id: 'original', label: 'Original', grade: 'none', layers: [] },
   {
+    id: 'portra',
+    label: 'Portra',
+    grade: 'sepia(0.14) saturate(1.02) contrast(0.92) brightness(1.06) hue-rotate(-6deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.3, 0.1],
+        r: [0.95, 0.95],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(255, 196, 150, 0.28)'],
+          [1, 'rgba(255, 196, 150, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.08, blend: 'soft-light' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.86, 0.86],
+        blend: 'multiply',
+        stops: [
+          [0.6, 'rgba(28, 18, 12, 0)'],
+          [1, 'rgba(28, 18, 12, 0.22)'],
+        ],
+      },
+    ],
+  },
+  {
+    // Re-authored from the old Golden preset; the id stays so saved preferences still resolve.
+    id: 'golden',
+    label: 'Gold 200',
+    grade: 'sepia(0.18) saturate(1.22) contrast(1.06) brightness(1.04) hue-rotate(-9deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.92, 0.02],
+        r: [0.95, 0.95],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(255, 178, 84, 0.6)'],
+          [0.35, 'rgba(255, 170, 84, 0.2)'],
+          [1, 'rgba(255, 170, 84, 0)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.5, 0.2],
+        r: [1, 1],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(255, 164, 86, 0.32)'],
+          [1, 'rgba(255, 164, 86, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.14, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.82, 0.82],
+        blend: 'multiply',
+        stops: [
+          [0.6, 'rgba(40, 20, 6, 0)'],
+          [1, 'rgba(40, 20, 6, 0.3)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ektar',
+    label: 'Ektar',
+    grade: 'saturate(1.36) contrast(1.14) brightness(1.02)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.15],
+        r: [0.9, 0.9],
+        blend: 'soft-light',
+        stops: [
+          [0, 'rgba(180, 210, 255, 0.2)'],
+          [1, 'rgba(180, 210, 255, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.05, blend: 'soft-light' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.8, 0.8],
+        blend: 'multiply',
+        stops: [
+          [0.62, 'rgba(10, 18, 30, 0)'],
+          [1, 'rgba(10, 18, 30, 0.22)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'kodachrome',
+    label: 'Kodachrome',
+    grade: 'contrast(1.2) saturate(1.24) sepia(0.06) brightness(0.98) hue-rotate(-6deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.4, 0.1],
+        r: [0.8, 0.8],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(255, 190, 130, 0.2)'],
+          [1, 'rgba(255, 190, 130, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.12, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.76, 0.76],
+        blend: 'multiply',
+        stops: [
+          [0.5, 'rgba(6, 12, 28, 0)'],
+          [1, 'rgba(6, 12, 28, 0.4)'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ultramax',
+    label: 'Ultramax',
+    grade: 'saturate(1.28) contrast(1.08) brightness(1.04) hue-rotate(2deg)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.15],
+        r: [0.85, 0.85],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(190, 225, 255, 0.1)'],
+          [1, 'rgba(190, 225, 255, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.2, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.8, 0.8],
+        blend: 'multiply',
+        stops: [
+          [0.6, 'rgba(14, 18, 22, 0)'],
+          [1, 'rgba(14, 18, 22, 0.24)'],
+        ],
+      },
+    ],
+  },
+  {
+    // Wong Kar-wai green: deep emerald shadows, yellow-green skin, pale mint highlights.
+    id: 'fallen',
+    label: 'Fallen Angel',
+    grade: 'sepia(0.12) saturate(1.12) contrast(1.1) brightness(0.98) hue-rotate(34deg) blur(0.3px)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [1.2, 1.2],
+        blend: 'multiply',
+        stops: [
+          [0, 'rgba(104, 240, 128, 0.88)'],
+          [1, 'rgba(104, 240, 128, 0.88)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [1.2, 1.2],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(8, 82, 46, 0.5)'],
+          [1, 'rgba(8, 82, 46, 0.5)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.15, 0.1],
+        r: [0.9, 0.9],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(120, 255, 175, 0.28)'],
+          [1, 'rgba(120, 255, 175, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.26, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.88, 0.88],
+        blend: 'multiply',
+        stops: [
+          [0.5, 'rgba(2, 22, 12, 0)'],
+          [1, 'rgba(2, 22, 12, 0.52)'],
+        ],
+      },
+    ],
+  },
+  {
+    // The softer parking-lot take: milky lifted greens, low contrast, heavier grain.
+    id: 'fallen-haze',
+    label: 'Fallen Haze',
+    grade: 'sepia(0.14) saturate(0.82) contrast(0.92) brightness(1.03) hue-rotate(32deg) blur(0.45px)',
+    layers: [
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [1.2, 1.2],
+        blend: 'multiply',
+        stops: [
+          [0, 'rgba(120, 240, 150, 0.8)'],
+          [1, 'rgba(120, 240, 150, 0.8)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [1.2, 1.2],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(18, 96, 64, 0.62)'],
+          [1, 'rgba(18, 96, 64, 0.62)'],
+        ],
+      },
+      {
+        type: 'radial',
+        at: [0.5, 0.3],
+        r: [0.85, 0.65],
+        blend: 'screen',
+        stops: [
+          [0, 'rgba(140, 255, 190, 0.22)'],
+          [1, 'rgba(140, 255, 190, 0)'],
+        ],
+      },
+      { type: 'grain', opacity: 0.34, blend: 'overlay' },
+      {
+        type: 'radial',
+        at: [0.5, 0.5],
+        r: [0.85, 0.85],
+        blend: 'multiply',
+        stops: [
+          [0.45, 'rgba(6, 30, 20, 0)'],
+          [1, 'rgba(6, 30, 20, 0.5)'],
+        ],
+      },
+    ],
+  },
+  {
     id: 'bw',
     label: 'B&W',
     grade: 'grayscale(1) contrast(1.12) brightness(1.03)',
@@ -279,45 +529,6 @@ export const FILTERS = [
         ],
       },
       { type: 'grain', opacity: 0.06, blend: 'soft-light' },
-    ],
-  },
-  {
-    id: 'golden',
-    label: 'Golden',
-    grade: 'sepia(0.2) saturate(1.2) contrast(1.03) brightness(1.05) hue-rotate(-10deg)',
-    layers: [
-      {
-        type: 'radial',
-        at: [0.92, 0.02],
-        r: [0.95, 0.95],
-        blend: 'screen',
-        stops: [
-          [0, 'rgba(255, 178, 84, 0.64)'],
-          [0.35, 'rgba(255, 170, 84, 0.22)'],
-          [1, 'rgba(255, 170, 84, 0)'],
-        ],
-      },
-      {
-        type: 'radial',
-        at: [0.5, 0.2],
-        r: [1, 1],
-        blend: 'soft-light',
-        stops: [
-          [0, 'rgba(255, 164, 86, 0.32)'],
-          [1, 'rgba(255, 164, 86, 0)'],
-        ],
-      },
-      { type: 'grain', opacity: 0.1, blend: 'soft-light' },
-      {
-        type: 'radial',
-        at: [0.5, 0.5],
-        r: [0.82, 0.82],
-        blend: 'multiply',
-        stops: [
-          [0.6, 'rgba(40, 20, 6, 0)'],
-          [1, 'rgba(40, 20, 6, 0.3)'],
-        ],
-      },
     ],
   },
   {

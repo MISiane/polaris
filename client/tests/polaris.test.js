@@ -239,9 +239,11 @@ test('zoomRect centre-crops the source for 1x, 2x and 5x', () => {
   assert.deepEqual(zoomRect(empty, 2), empty)
 })
 
-test('twelve filter looks are well formed and original is unfiltered', () => {
-  assert.equal(FILTERS.length, 12)
+test('eighteen filter looks are well formed and original is unfiltered', () => {
+  assert.equal(FILTERS.length, 18)
   assert.equal(FILTERS[0].id, 'original')
+  // Saved preferences from before the Gold 200 rename still resolve to that look.
+  assert.equal(FILTERS.find((filter) => filter.id === 'golden')?.label, 'Gold 200')
   assert.equal(FILTERS[0].grade, 'none')
   assert.deepEqual(FILTERS[0].layers, [])
   assert.equal(new Set(FILTERS.map((filter) => filter.id)).size, FILTERS.length)

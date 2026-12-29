@@ -11,10 +11,15 @@ backend, and Polaris never stores your photos.
   Grid 4 2:3 portrait — and the viewfinder matches it, so framing is what gets
   captured. Photos are never stretched: every cell has the same aspect as its
   shot.
-- **Filters:** 12 film looks — Original, B&W, Noir, Warm Film, Faded, Vintage,
-  Flash, Digicam, Y2K, Soft Glow, Golden, VHS. The camera's Filter tool button
-  shows the current look and opens a 4×3 filter sheet that keeps
-  the viewfinder visible, with live preview. A **Strength** slider (0–100%,
+- **Filters:** 18 film looks — Original, Portra, Gold 200, Ektar, Kodachrome,
+  Ultramax, Fallen Angel, Fallen Haze, B&W, Noir, Warm Film, Faded, Vintage,
+  Flash, Digicam, Y2K, Soft Glow, VHS. The Kodak-inspired set adds soft
+  Portra, sunny Gold 200 (the old Golden preset, re-authored), vivid Ektar,
+  moody Kodachrome and grainy Ultramax; Fallen Angel and Fallen Haze are two
+  takes on the Wong Kar-wai emerald-night look — deep green contrast versus
+  a lifted, hazier version. The camera's Filter tool button shows the current
+  look and opens a 4-column filter sheet that keeps the viewfinder visible,
+  with live preview. A **Strength** slider (0–100%,
   disabled for Original) fades the look — grade, washes, grain and scanlines —
   toward the unfiltered image in both the live preview and the saved photo.
   The chosen look and strength are baked into the saved photo (not just a CSS
